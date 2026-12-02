@@ -84,14 +84,19 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'HEALTH\nTRACKER',
-                      style: TextStyle(
-                        color: Color(0xFF111318),
-                        fontSize: 38,
-                        fontWeight: FontWeight.w800,
-                        height: .9,
-                        letterSpacing: -1.6,
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: ClipRect(
+                        child: Align(
+                          widthFactor: 1,
+                          heightFactor: .58,
+                          child: Image.asset(
+                            'assets/placeholders/purrpace.png',
+                            width: 190,
+                            cacheWidth: 570,
+                            semanticLabel: 'Purr & Pace',
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),

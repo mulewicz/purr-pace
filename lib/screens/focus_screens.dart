@@ -1414,17 +1414,69 @@ class _FloraProgress extends StatelessWidget {
       );
 }
 
-class FocusSessionScreen extends StatelessWidget {
+class FocusSessionScreen extends StatefulWidget {
   const FocusSessionScreen({super.key});
+
+  @override
+  State<FocusSessionScreen> createState() => _FocusSessionScreenState();
+}
+
+class _FocusSessionScreenState extends State<FocusSessionScreen> {
+  Duration? _endedEarlyAfter;
 
   @override
   Widget build(BuildContext context) {
     final focus = context.watch<FocusProvider>();
+    final endedEarlyAfter = _endedEarlyAfter;
+    if (endedEarlyAfter != null) {
+      return AppPage(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Spacer(),
+                const Flexible(
+                  flex: 4,
+                  child: _FocusCatArtwork('ufo'),
+                ),
+                Text(
+                  'The aliens took your cat!',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  endedEarlyAfter.inMinutes > 0
+                      ? '${endedEarlyAfter.inMinutes} min focused'
+                      : '${endedEarlyAfter.inSeconds} sec focused',
+                  textAlign: TextAlign.center,
+                ),
+                const Spacer(),
+                FilledButton(
+                  onPressed: () => Navigator.maybePop(context),
+                  child: const Text('Done'),
+                ),
+                TextButton(
+                  onPressed: () {
+                    setState(() => _endedEarlyAfter = null);
+                    focus.start();
+                  },
+                  child: const Text('Restart'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final minutes = focus.remaining.inMinutes.toString().padLeft(2, '0');
     final seconds =
         focus.remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
     final progress =
         1 - focus.remaining.inSeconds / FocusProvider.sessionLength.inSeconds;
+    final paused = !focus.isRunning && progress > 0;
     return AppPage(
       child: SafeArea(
         child: Padding(
@@ -1479,6 +1531,10 @@ class FocusSessionScreen extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              Flexible(
+                flex: 4,
+                child: _FocusCatArtwork(paused ? 'sitting' : 'walking'),
+              ),
               Text('$minutes:$seconds',
                   style: const TextStyle(
                     fontSize: 62,
@@ -1489,48 +1545,10 @@ class FocusSessionScreen extends StatelessWidget {
               Text(
                   focus.isRunning
                       ? 'Stay with one thing at a time.'
-                      : 'Ready when you are.',
+                      : paused
+                          ? 'Taking a break.'
+                          : 'Ready when you are.',
                   style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-              const SizedBox(height: 26),
-              Container(
-                height: 210,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(
-                      'assets/placeholders/kot_okulary.png',
-                      fit: BoxFit.contain,
-                    ),
-                    Align(
-                      alignment: Alignment.topLeft,
-                      child: Container(
-                        margin: const EdgeInsets.all(14),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: context.appCard.withValues(alpha: .84),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: const Text(
-                          'STAY FOCUSED',
-                          style: TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: .8,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               const SizedBox(height: 18),
               Container(
                 height: 7,
@@ -1563,15 +1581,25 @@ class FocusSessionScreen extends StatelessWidget {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(17)),
                       ),
-                      child: Text(focus.isRunning ? 'PAUSE' : 'START'),
+                      child: Text(focus.isRunning
+                          ? 'PAUSE'
+                          : (paused ? 'RESUME' : 'START')),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
                       onPressed: () {
+                        if (focus.isRunning) focus.pause();
+                        final elapsed =
+                            FocusProvider.sessionLength - focus.remaining;
                         focus.finish();
-                        Navigator.maybePop(context);
+                        if (elapsed > Duration.zero &&
+                            elapsed < FocusProvider.sessionLength) {
+                          setState(() => _endedEarlyAfter = elapsed);
+                        } else {
+                          Navigator.maybePop(context);
+                        }
                       },
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.ink,
@@ -1590,6 +1618,19 @@ class FocusSessionScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FocusCatArtwork extends StatelessWidget {
+  const _FocusCatArtwork(this.pose);
+
+  final String pose;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/placeholders/focus_cat_$pose.png',
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+      );
 }
 
 class FocusStatsPage extends StatelessWidget {

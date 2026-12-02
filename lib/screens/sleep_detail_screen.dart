@@ -35,7 +35,11 @@ class SleepDetailScreen extends StatelessWidget {
           const SizedBox(height: 4),
           Center(
             child: Text(
-              sleep.hasData ? 'Synced from Apple Health' : 'No sleep data yet',
+              sleep.hasData
+                  ? health.lastAppleHealthImport == null
+                      ? 'Synced from Apple Health'
+                      : 'Imported from Apple Health'
+                  : 'No sleep data yet',
               style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
           ),

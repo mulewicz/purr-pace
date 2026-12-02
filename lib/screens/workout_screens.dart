@@ -290,9 +290,8 @@ class WorkoutStartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppPage(
-      backgroundColor: AppColors.ink,
+      backgroundColor: Colors.white,
       bottomNavigationBar: HealthBottomNav(
-        dark: true,
         selectedIndex: 1,
         centerIcon: Icons.close_rounded,
         onHome: () => Navigator.pushNamedAndRemoveUntil(
@@ -306,11 +305,12 @@ class WorkoutStartScreen extends StatelessWidget {
             Row(
               children: [
                 const Spacer(),
-                const TinyHandle(dark: true),
+                const TinyHandle(dark: false),
                 const Spacer(),
                 IconButton(
                   onPressed: () {},
-                  icon: const Icon(Icons.tune_rounded, color: Colors.white70),
+                  icon:
+                      const Icon(Icons.tune_rounded, color: Color(0xFF57545D)),
                 ),
               ],
             ),
@@ -320,28 +320,28 @@ class WorkoutStartScreen extends StatelessWidget {
               style: Theme.of(context)
                   .textTheme
                   .headlineSmall
-                  ?.copyWith(color: Colors.white),
+                  ?.copyWith(color: AppColors.ink),
             ),
             const Spacer(),
             Container(
               width: 76,
               height: 260,
               decoration: BoxDecoration(
-                color: const Color(0xFF24242B),
+                color: const Color(0xFFF6F5F7),
                 borderRadius: BorderRadius.circular(38),
               ),
               child: Column(
                 children: [
                   const SizedBox(height: 22),
                   const Icon(Icons.directions_run_rounded,
-                      color: Colors.white24),
+                      color: Color(0xFF96919A)),
                   const Spacer(),
                   const Icon(Icons.keyboard_arrow_up_rounded,
-                      color: Colors.white12),
+                      color: Color(0xFFEDEBF0)),
                   const Icon(Icons.keyboard_arrow_up_rounded,
-                      color: Colors.white24),
+                      color: Color(0xFF96919A)),
                   const Icon(Icons.keyboard_arrow_up_rounded,
-                      color: Colors.white38),
+                      color: Color(0xFF716D77)),
                   const Spacer(),
                   InkWell(
                     onTap: () => Navigator.pushReplacementNamed(
@@ -355,7 +355,7 @@ class WorkoutStartScreen extends StatelessWidget {
                           color: AppColors.yellow, shape: BoxShape.circle),
                       child: const Text('Start',
                           style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.ink,
                               fontWeight: FontWeight.w500)),
                     ),
                   ),
@@ -366,28 +366,29 @@ class WorkoutStartScreen extends StatelessWidget {
             const SizedBox(height: 34),
             const Text('0',
                 style: TextStyle(
-                    color: Colors.white, fontSize: 42, letterSpacing: -2)),
+                    color: AppColors.ink, fontSize: 42, letterSpacing: -2)),
             const Text('km',
-                style: TextStyle(color: Colors.white38, fontSize: 12)),
+                style: TextStyle(color: Color(0xFF716D77), fontSize: 12)),
             const Spacer(),
             Container(
               height: 58,
               padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
-                color: const Color(0xFF24242B),
+                color: const Color(0xFFF6F5F7),
                 borderRadius: BorderRadius.circular(30),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.directions_run_rounded, color: Colors.white),
+                  Icon(Icons.directions_run_rounded, color: AppColors.ink),
                   SizedBox(width: 22),
-                  Icon(Icons.directions_bike_outlined, color: Colors.white38),
+                  Icon(Icons.directions_bike_outlined,
+                      color: Color(0xFF716D77)),
                   SizedBox(width: 18),
                   VerticalDivider(
-                      color: Colors.white12, indent: 15, endIndent: 15),
+                      color: Color(0xFFEDEBF0), indent: 15, endIndent: 15),
                   SizedBox(width: 18),
-                  Icon(Icons.add_rounded, color: Colors.white38),
+                  Icon(Icons.add_rounded, color: Color(0xFF716D77)),
                 ],
               ),
             ),
@@ -493,9 +494,9 @@ class _WorkoutActiveScreenState extends State<WorkoutActiveScreen> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: AppPage(
-        backgroundColor: AppColors.ink,
+        backgroundColor: Colors.white,
         child: Stack(
           children: [
             IgnorePointer(
@@ -509,7 +510,7 @@ class _WorkoutActiveScreenState extends State<WorkoutActiveScreen> {
                         IconButton(
                           onPressed: () => Navigator.maybePop(context),
                           icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                              color: Colors.white),
+                              color: AppColors.ink),
                         ),
                         const Spacer(),
                         Container(
@@ -517,14 +518,14 @@ class _WorkoutActiveScreenState extends State<WorkoutActiveScreen> {
                               horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                               color: _paused
-                                  ? Colors.white12
+                                  ? const Color(0xFFEDEBF0)
                                   : AppColors.green.withValues(alpha: .18),
                               borderRadius: BorderRadius.circular(20)),
                           child: Text(_paused ? 'PAUSED' : 'RUNNING',
                               style: TextStyle(
                                   color: _paused
-                                      ? Colors.white60
-                                      : AppColors.green,
+                                      ? const Color(0xFF57545D)
+                                      : const Color(0xFF246E54),
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: .8)),
@@ -534,23 +535,19 @@ class _WorkoutActiveScreenState extends State<WorkoutActiveScreen> {
                     const SizedBox(height: 18),
                     Text(_time,
                         style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.ink,
                             fontSize: 43,
                             fontWeight: FontWeight.w500,
                             letterSpacing: -2)),
                     const SizedBox(height: 3),
                     const Text('Outdoor run',
-                        style: TextStyle(color: Colors.white54, fontSize: 12)),
+                        style:
+                            TextStyle(color: Color(0xFF645F6A), fontSize: 12)),
                     const SizedBox(height: 20),
-                    const Expanded(child: _WorkoutAnimationCard()),
+                    Expanded(
+                      child: _WorkoutCatArtwork(_paused ? 'paused' : 'running'),
+                    ),
                     const SizedBox(height: 19),
-                    const Text('—',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 34,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -1.4)),
-                    const SizedBox(height: 13),
                     const _LiveWorkoutStatus(),
                     const SizedBox(height: 25),
                     Row(
@@ -602,7 +599,7 @@ class _WorkoutActiveScreenState extends State<WorkoutActiveScreen> {
             if (_locked)
               Positioned.fill(
                 child: Container(
-                  color: const Color(0xF2111116),
+                  color: const Color(0xF5FFFFFF),
                   child: Center(
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
@@ -624,48 +621,17 @@ class _WorkoutActiveScreenState extends State<WorkoutActiveScreen> {
   }
 }
 
-class _WorkoutAnimationCard extends StatelessWidget {
-  const _WorkoutAnimationCard();
+class _WorkoutCatArtwork extends StatelessWidget {
+  const _WorkoutCatArtwork(this.pose);
+
+  final String pose;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: const Color(0xFF202027),
-          borderRadius: BorderRadius.circular(28),
-        ),
-        clipBehavior: Clip.antiAlias,
-        padding: const EdgeInsets.fromLTRB(16, 15, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.timer_outlined, color: AppColors.green, size: 15),
-                SizedBox(width: 6),
-                Text('Duration tracking',
-                    style: TextStyle(color: Colors.white70, fontSize: 11)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Center(
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => const RadialGradient(
-                    radius: .68,
-                    colors: [Colors.white, Colors.white, Colors.transparent],
-                    stops: [0, .58, 1],
-                  ).createShader(bounds),
-                  child: Image.asset(
-                    'assets/placeholders/workout.GIF',
-                    fit: BoxFit.contain,
-                    semanticLabel: 'Animated cat lifting a dumbbell',
-                  ),
-                ),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => Center(
+        child: Image.asset(
+          'assets/placeholders/workout_cat_$pose.png',
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
         ),
       );
 }
@@ -677,7 +643,7 @@ class _LiveWorkoutStatus extends StatelessWidget {
   Widget build(BuildContext context) => const Text(
         'Connect Apple Health to import route, heart rate and calories.',
         textAlign: TextAlign.center,
-        style: TextStyle(color: Colors.white54, fontSize: 11),
+        style: TextStyle(color: Color(0xFF645F6A), fontSize: 11),
       );
 }
 
@@ -699,7 +665,7 @@ class _WorkoutActionButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 14),
           backgroundColor: tint.withValues(alpha: .16),
-          foregroundColor: tint,
+          foregroundColor: AppColors.ink,
           elevation: 0,
         ),
         icon: Icon(icon, size: 18),
@@ -723,28 +689,23 @@ class WorkoutCompleteScreen extends StatelessWidget {
     final result = ModalRoute.of(context)?.settings.arguments as WorkoutResult?;
     final duration = result?.duration ?? Duration.zero;
     return AppPage(
-      backgroundColor: AppColors.ink,
+      backgroundColor: Colors.white,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 42, 22, 28),
         child: Column(
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: const BoxDecoration(
-                  color: Color(0x2848D59B), shape: BoxShape.circle),
-              child: const Icon(Icons.check_rounded,
-                  color: AppColors.green, size: 38),
+            const Flexible(
+              flex: 3,
+              child: _WorkoutCatArtwork('complete'),
             ),
-            const SizedBox(height: 18),
             const Text('Workout complete',
                 style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.ink,
                     fontSize: 27,
                     fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             const Text('Your workout was saved to the Sport calendar.',
-                style: TextStyle(color: Colors.white60, fontSize: 12)),
+                style: TextStyle(color: Color(0xFF57545D), fontSize: 12)),
             const SizedBox(height: 36),
             Row(
               children: [
@@ -761,15 +722,15 @@ class WorkoutCompleteScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .07),
+                  color: const Color(0xFFF6F5F7),
                   borderRadius: BorderRadius.circular(22)),
               child: const Column(
                 children: [
                   _CompleteDetail(label: 'Duration', value: 'Recorded'),
-                  Divider(color: Colors.white12, height: 22),
+                  Divider(color: Color(0xFFEDEBF0), height: 22),
                   _CompleteDetail(
                       label: 'Route & heart rate', value: 'Apple Health'),
-                  Divider(color: Colors.white12, height: 22),
+                  Divider(color: Color(0xFFEDEBF0), height: 22),
                   _CompleteDetail(label: 'Calories', value: 'Apple Health'),
                 ],
               ),
@@ -792,8 +753,8 @@ class WorkoutCompleteScreen extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.pushNamedAndRemoveUntil(
                   context, AppRoutes.home, (_) => false),
-              child:
-                  const Text('Done', style: TextStyle(color: Colors.white70)),
+              child: const Text('Done',
+                  style: TextStyle(color: Color(0xFF57545D))),
             ),
           ],
         ),
@@ -812,12 +773,12 @@ class _CompleteMetric extends StatelessWidget {
         children: [
           Text(value,
               style: const TextStyle(
-                  color: Colors.white,
+                  color: AppColors.ink,
                   fontSize: 25,
                   fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text(label,
-              style: const TextStyle(color: Colors.white54, fontSize: 11)),
+              style: const TextStyle(color: Color(0xFF645F6A), fontSize: 11)),
         ],
       );
 }
@@ -830,11 +791,11 @@ class _CompleteDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         children: [
-          Text(label, style: const TextStyle(color: Colors.white60)),
+          Text(label, style: const TextStyle(color: Color(0xFF57545D))),
           const Spacer(),
           Text(value,
               style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w600)),
+                  color: AppColors.ink, fontWeight: FontWeight.w600)),
         ],
       );
 }

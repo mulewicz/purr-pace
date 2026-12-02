@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Taki Pani Urok. Wiedza o PMDD, dziennik objawów i badania nad zdrowiem menstruacyjnym.">
+<title>Dla bliskich — Taki Pani Urok</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper:#f8f2e7; --ink:#251711; --wine:#4c050c; --blue:#bbcfdf;
+  --dark-blue:#223b4a; --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",monospace;
+}
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#d8e2e8; font:1rem/1.5 "DM Sans",system-ui,sans-serif; }
+a { color:inherit; text-underline-offset:.24em; }
+:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.wrap { width:min(1220px,calc(100% - 64px)); margin-inline:auto; }
+header .wrap, footer .wrap {
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:12px 24px; padding-block:22px;
+}
+.brand { font:700 1.65rem/1 var(--display); color:var(--wine); text-decoration:none; }
+nav { display:flex; flex-wrap:wrap; gap:8px 22px; font-size:.9rem; }
+nav a { text-decoration:none; }
+nav a:hover { text-decoration:underline; }
+h1,h2,p,figure { margin:0; }
+h1,h2 { font-family:var(--display); font-weight:700; line-height:.98; }
+.label { font:500 .68rem/1.5 var(--mono); letter-spacing:.075em; text-transform:uppercase; }
+
+body { background:#fff; }
+main { padding-bottom:30px; }
+.poster { background:#faeef1; color:#231117; padding:clamp(24px,6vw,78px); border-radius:28px; }
+.poster h1 { font-size:clamp(4rem,11vw,9rem); text-transform:uppercase; }
+.poster h1 span { color:#98374f; }
+.poster p { margin-top:14px; max-width:42ch; font-size:1.13rem; }
+.flowers { color:#2f6657; letter-spacing:.35em; font-size:1.7rem; }
+.story-grid,.tips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.story-grid { margin-block:12px 32px; }
+.panel { padding:clamp(19px,3vw,34px); border-radius:22px; background:#faeef1; }
+.panel h2,.panel h3 { margin:0 0 12px; font-family:var(--display); line-height:1.02; }
+.panel h2,.support h2 { font-size:clamp(2rem,4vw,3.8rem); }
+.panel h3 { font-size:clamp(1.7rem,3vw,2.4rem); }
+.support h2 { margin-bottom:16px; }
+.wine { color:#fff5ee; background:#4c050c; }
+.green { color:#fff; background:#285449; }
+.peach { background:#fbd7ae; }
+.ink { color:#fff5ee; background:#231117; }
+.tips { list-style:none; padding:0; margin:0; counter-reset:tip; }
+.tips li { counter-increment:tip; }
+.tips h3::before { content:counter(tip) ". "; }
+.quote { display:block; font-size:1.3rem; font-weight:700; margin-block:14px; }
+footer { border-top:1px solid #e8dadd; }
+nav a[aria-current="page"] { text-decoration:underline; }
+@media(max-width:660px) {
+  .wrap { width:calc(100% - 24px); }
+  .story-grid,.tips { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="atlas-kafle.html">Taki Pani Urok</a>
+    <nav aria-label="Menu główne">
+      <a href="https://takipaniurok.pl/PMDD.html">O PMDD</a>
+      <a href="https://takipaniurok.pl/dziennik.html">Dziennik</a>
+      <a href="https://takipaniurok.pl/badania.html">Badania</a>
+      <a href="dla-bliskich.html" aria-current="page">Dla bliskich</a>
+      <a href="materialy.html">Materiały</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="poster" aria-labelledby="page-title">
+    <div class="flowers" aria-hidden="true">✿ ✿ ✿</div>
+    <h1 id="page-title">Dla <span>bliskich</span></h1>
+    <p>Jak rozmawiać z osobą z PMDD, pomóc jej w trudniejszych dniach i zadbać też o siebie.</p>
+  </section>
+  <div class="story-grid">
+    <section class="panel wine">
+      <h2>Przez co przechodzi osoba z PMDD?</h2>
+      <p>Osoba z PMDD doświadcza między innymi wahań nastroju, lęku, smutku i poczucia beznadziei. Może czuć się niewarta miłości i wsparcia, przez co odsuwa się od bliskich. Zmęczenie może utrudniać codzienne obowiązki, a dodatkowy stres odbijać się na relacjach. W trudnych dniach nawet drobne sytuacje mogą wywoływać silne emocje.</p>
+    </section>
+    <section class="panel peach">
+      <h2>PMDD a relacje</h2>
+      <p>Przytoczone badania opisują wpływ PMDD na satysfakcję obojga partnerów w parach heteroseksualnych. W badanych parach jednopłciowych kobiety opisywały skuteczniejsze sposoby radzenia sobie z objawami PMDD i PMS. Wśród możliwych wyjaśnień wskazywano otwartą rozmowę i lepsze zrozumienie objawów. Komunikacja i wspólna edukacja mogą wspierać obie osoby w relacji.</p>
+    </section>
+  </div>
+  <section class="support" aria-labelledby="support-title">
+    <h2 id="support-title">Jak wspierać osobę z PMDD?</h2>
+    <ol class="tips" role="list">
+      <li class="panel peach"><h3>Poznaj PMDD</h3><p>Dowiedz się więcej o przyczynach i objawach PMDD. Zapytaj bliską osobę, jak doświadcza ich na co dzień.</p></li>
+      <li class="panel ink"><h3>Potraktuj objawy poważnie</h3><p>PMDD może wiązać się z bardzo silnym cierpieniem, a w najcięższych przypadkach z ryzykiem próby samobójczej. Reaguj poważnie, gdy bliska osoba mówi o swoim cierpieniu.</p></li>
+      <li class="panel green"><h3>Najpierw wysłuchaj</h3><p>Zapytaj, czego bliska osoba potrzebuje, zanim zaczniesz podsuwać rozwiązania.</p><q class="quote">Wolisz, żebym Cię wysłuchała lub wysłuchał, czy chcesz wspólnie poszukać rozwiązania?</q><p>Zapytaj, co daje jej ulgę, i powiedz wprost, że może się do Ciebie zwrócić.</p></li>
+      <li class="panel"><h3>Daj sobie i drugiej osobie czas</h3><p>Gdy bliska osoba odrzuca pomoc albo rozmowa robi się napięta, daj jej przestrzeń. Do trudnego tematu można wrócić, kiedy oboje będziecie mieć na to siłę.</p></li>
+      <li class="panel"><h3>Zaplanujcie trudniejsze dni</h3><p>Jeśli w dzienniku widać powtarzalny rytm objawów, wspólnie zastanówcie się, które zadania można przesunąć na spokojniejsze dni.</p></li>
+      <li class="panel wine"><h3>Zadbaj też o siebie</h3><p>Zostaw sobie czas na odpoczynek i pamiętaj o własnych granicach. Jeśli czujesz przeciążenie, możesz porozmawiać z psychologiem lub psychoterapeutą.</p></li>
+    </ol>
+  </section>
+</main>
+<footer><div class="wrap"><a class="brand" href="atlas-kafle.html">Taki Pani Urok</a><a href="mailto:kontakt@takipaniurok.pl">kontakt@takipaniurok.pl</a></div></footer>
+</body>
+</html>

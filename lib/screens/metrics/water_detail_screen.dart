@@ -5,6 +5,7 @@ import '../../main.dart';
 import '../../providers/health_provider.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/hydration_cat.dart';
 import '../../widgets/water_amount_dialog.dart';
 import '../../widgets/health_storage_status.dart';
 import '../../widgets/health_targets_sheet.dart';
@@ -69,12 +70,8 @@ class WaterDetailScreen extends StatelessWidget {
                 onPressed: () => showHealthTargetsSheet(context),
                 child: const Text('Edit daily targets')),
             const SizedBox(height: 18),
-            AnimateOnVisible(
-              builder: (context, visible) => _WaterBottle(
-                amount: data.water,
-                goal: data.waterGoal,
-                play: visible,
-              ),
+            Center(
+              child: HydrationCat(amount: data.water, goal: data.waterGoal),
             ),
             const SizedBox(height: 20),
             Row(
@@ -134,197 +131,6 @@ void _addWater(BuildContext context, double litres) {
 Future<void> _showCustomWaterAmount(BuildContext context) async {
   final amount = await showWaterAmountDialog(context);
   if (amount != null && context.mounted) _addWater(context, amount / 1000);
-}
-
-class _WaterBottle extends StatelessWidget {
-  const _WaterBottle({
-    required this.amount,
-    required this.goal,
-    required this.play,
-  });
-
-  final double amount;
-  final double goal;
-  final bool play;
-
-  @override
-  Widget build(BuildContext context) {
-    final progress =
-        goal <= 0 ? 0.0 : (amount / goal).clamp(0.0, 1.0).toDouble();
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: play ? progress : 0),
-      duration: const Duration(milliseconds: 1100),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, _) => SizedBox(
-        height: 248,
-        width: 170,
-        child: CustomPaint(
-          painter: _WaterBottlePainter(
-            progress: value,
-            isDark: context.isDarkMode,
-          ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('${(progress * 100).round()}%',
-                    style: TextStyle(
-                        color: context.appText,
-                        fontSize: 25,
-                        fontWeight: FontWeight.w600)),
-                const SizedBox(height: 3),
-                const Text('hydrated',
-                    style: TextStyle(color: AppColors.muted, fontSize: 11)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WaterBottlePainter extends CustomPainter {
-  const _WaterBottlePainter({required this.progress, required this.isDark});
-
-  final double progress;
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final body = Path()
-      ..moveTo(size.width * .34, 46)
-      ..lineTo(size.width * .34, 66)
-      ..cubicTo(
-          size.width * .34, 73, size.width * .23, 77, size.width * .19, 92)
-      ..cubicTo(size.width * .15, 108, size.width * .15, 132, size.width * .15,
-          size.height - 47)
-      ..cubicTo(size.width * .15, size.height - 21, size.width * .27,
-          size.height - 12, size.width * .5, size.height - 12)
-      ..cubicTo(size.width * .73, size.height - 12, size.width * .85,
-          size.height - 21, size.width * .85, size.height - 47)
-      ..lineTo(size.width * .85, 117)
-      ..cubicTo(
-          size.width * .85, 89, size.width * .75, 76, size.width * .66, 66)
-      ..lineTo(size.width * .66, 46)
-      ..close();
-    final bodyBounds = body.getBounds();
-    final fillTop = bodyBounds.bottom - bodyBounds.height * progress;
-
-    final shadow = Paint()
-      ..color = AppColors.cyan.withValues(alpha: isDark ? .13 : .17)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16);
-    canvas.drawOval(
-        Rect.fromCenter(
-            center: Offset(size.width / 2, size.height - 9),
-            width: size.width * .58,
-            height: 16),
-        shadow);
-
-    canvas.drawPath(
-      body,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: isDark ? .16 : .8),
-            AppColors.blueBackground.withValues(alpha: isDark ? .12 : .52),
-            Colors.white.withValues(alpha: isDark ? .06 : .34),
-          ],
-        ).createShader(bodyBounds),
-    );
-    canvas.save();
-    canvas.clipPath(body);
-    final water = Path()
-      ..moveTo(bodyBounds.left - 8, fillTop + 3)
-      ..quadraticBezierTo(bodyBounds.left + bodyBounds.width * .28, fillTop - 6,
-          bodyBounds.left + bodyBounds.width * .53, fillTop + 1)
-      ..quadraticBezierTo(bodyBounds.left + bodyBounds.width * .76, fillTop + 7,
-          bodyBounds.right + 8, fillTop - 2)
-      ..lineTo(bodyBounds.right + 8, bodyBounds.bottom + 8)
-      ..lineTo(bodyBounds.left - 8, bodyBounds.bottom + 8)
-      ..close();
-    canvas.drawPath(
-      water,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            const Color(0xFF7DE8F7).withValues(alpha: .78),
-            AppColors.cyan.withValues(alpha: .9),
-            AppColors.blue.withValues(alpha: .78),
-          ],
-        ).createShader(Rect.fromLTRB(
-            bodyBounds.left, fillTop, bodyBounds.right, bodyBounds.bottom)),
-    );
-    final bubblePaint = Paint()..color = Colors.white.withValues(alpha: .48);
-    for (final bubble in [
-      Offset(size.width * .35, fillTop + 26),
-      Offset(size.width * .63, fillTop + 47),
-      Offset(size.width * .48, fillTop + 69),
-    ]) {
-      if (bubble.dy < bodyBounds.bottom - 12) {
-        canvas.drawCircle(bubble, 2.4, bubblePaint);
-      }
-    }
-    canvas.drawPath(
-      body,
-      Paint()
-        ..color = Colors.white.withValues(alpha: isDark ? .14 : .36)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4,
-    );
-    canvas.restore();
-
-    final neck = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * .34, 35, size.width * .32, 32),
-      const Radius.circular(11),
-    );
-    final cap = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * .29, 11, size.width * .42, 32),
-      const Radius.circular(13),
-    );
-    final capBounds = cap.outerRect;
-    canvas.drawRRect(
-      neck,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [
-            Colors.white.withValues(alpha: isDark ? .16 : .75),
-            AppColors.blueBackground.withValues(alpha: isDark ? .14 : .5),
-          ],
-        ).createShader(neck.outerRect),
-    );
-    canvas.drawRRect(
-      cap,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFD6F6FA), Color(0xFF9BDCEA)],
-        ).createShader(capBounds),
-    );
-    canvas.drawRRect(
-      cap,
-      Paint()
-        ..color = Colors.white.withValues(alpha: .35)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-          Rect.fromLTWH(
-              size.width * .24, 99, size.width * .06, size.height * .56),
-          const Radius.circular(20)),
-      Paint()..color = Colors.white.withValues(alpha: isDark ? .12 : .36),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _WaterBottlePainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.isDark != isDark;
 }
 
 class _WaterAddButton extends StatelessWidget {

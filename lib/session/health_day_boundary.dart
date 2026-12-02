@@ -50,6 +50,7 @@ class _HealthDayBoundaryState extends State<HealthDayBoundary>
     health.refreshDay();
     // This only refreshes an already connected source, never requests consent.
     unawaited(health.refreshAppleHealth());
+    unawaited(health.refreshHealthySync());
   }
 
   @override

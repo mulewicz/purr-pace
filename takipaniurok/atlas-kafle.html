@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Taki Pani Urok. Wiedza o PMDD, dziennik objawów i badania nad zdrowiem menstruacyjnym.">
+<title>Taki Pani Urok — Atlas zdrowia menstruacyjnego</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --paper:#f8f2e7; --ink:#251711; --wine:#4c050c; --blue:#bbcfdf;
+  --dark-blue:#223b4a; --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",monospace;
+}
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#d8e2e8; font:1rem/1.5 "DM Sans",system-ui,sans-serif; }
+a { color:inherit; text-underline-offset:.24em; }
+:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.wrap { width:min(1220px,calc(100% - 64px)); margin-inline:auto; }
+header .wrap, footer .wrap {
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:12px 24px; padding-block:22px;
+}
+.brand { font:700 1.65rem/1 var(--display); color:var(--wine); text-decoration:none; }
+nav { display:flex; flex-wrap:wrap; gap:8px 22px; font-size:.9rem; }
+nav a { text-decoration:none; }
+nav a:hover { text-decoration:underline; }
+h1,h2,p,figure { margin:0; }
+h1,h2 { font-family:var(--display); font-weight:700; line-height:.98; }
+.label { font:500 .68rem/1.5 var(--mono); letter-spacing:.075em; text-transform:uppercase; }
+.board {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2.2fr);
+  grid-template-areas:"journal research cover" "chart chart cover";
+  gap:8px; border:8px solid var(--paper); border-radius:36px; background:var(--paper);
+}
+.tile { min-width:0; border-radius:22px; padding:clamp(18px,2.5vw,36px); }
+.cover {
+  grid-area:cover; position:relative; isolation:isolate; overflow:hidden;
+  min-height:560px; display:flex; flex-direction:column; justify-content:flex-end;
+  background:linear-gradient(145deg,#d9e7ee,#9cb8ce);
+  color:var(--wine);
+}
+.cover h1 { font-size:clamp(3.75rem,8vw,8.5rem); font-weight:800; letter-spacing:-.015em; text-transform:uppercase; margin:.12em 0; }
+.cover p:not(.label) { max-width:32ch; margin-bottom:16px; }
+.cover a { align-self:flex-start; padding:9px 14px; border:1px solid currentColor; border-radius:24px; text-decoration:none; }
+.cover a:hover { background:var(--wine); color:var(--paper); }
+.sheet {
+  position:absolute; z-index:-1; top:-11%; left:34%; width:87%; height:58%;
+  transform:rotate(-18deg); border:1px solid #fff9; border-radius:6px;
+  background:repeating-linear-gradient(90deg,transparent 0 23px,#6a879d40 23px 24px),
+             repeating-linear-gradient(transparent 0 21px,#6a879d40 21px 22px),#f8f2e7ba;
+  box-shadow:0 12px 45px #243d5540;
+  mask-image:linear-gradient(#000 60%,transparent);
+}
+.feature { position:relative; display:flex; flex-direction:column; min-height:170px; text-decoration:none; }
+.feature h2 { font-size:clamp(1.55rem,2.8vw,3.1rem); margin:9px 0; overflow-wrap:anywhere; }
+.feature p:not(.label) { font-size:.9rem; }
+.feature:hover h2 { text-decoration:underline; }
+.journal { grid-area:journal; background:#ece3d2; color:var(--wine); }
+.research { grid-area:research; background:var(--wine); color:var(--paper); }
+.plate { grid-area:chart; color:var(--dark-blue); background:#dce7ee; }
+.plate-head { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.plate h2 { color:var(--wine); font-size:clamp(2rem,4vw,3.5rem); margin:8px 0 12px; }
+.paths { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.paths a {
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  padding:16px 21px; background:#293c48; color:var(--paper);
+  border-radius:19px; font:600 1.4rem var(--display); text-decoration:none;
+}
+.paths a:hover { background:var(--wine); }
+footer { margin-top:12px; font-size:.9rem; }
+@media (max-width:900px) {
+  .board { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-areas:"cover cover" "journal research" "chart chart"; }
+  .cover { min-height:400px; }
+}
+@media (max-width:520px) {
+  .wrap { width:calc(100% - 24px); }
+  .board { border-width:5px; gap:5px; border-radius:26px; }
+  .tile { border-radius:17px; padding:16px; }
+  .cover { min-height:330px; }
+  .paths { grid-template-columns:1fr; }
+}
+fieldset { border:0; margin:0 0 17px; padding:0; }
+legend { margin-bottom:5px; font-size:.88rem; }
+.layers { display:flex; flex-wrap:wrap; gap:7px; }
+.layers label { position:relative; cursor:pointer; }
+.layers input { position:absolute; opacity:0; }
+.layers span { display:block; padding:4px 9px; border:1px solid #547083; font-size:.85rem; }
+.layers input:checked + span { background:var(--wine); color:var(--paper); border-color:var(--wine); }
+.layers input:focus-visible + span { outline:2px solid var(--wine); outline-offset:3px; }
+.plot { padding:13px 10px 6px; border:1px solid #6b879c; background:#d5e0e8; }
+.axis { display:flex; justify-content:space-between; margin-block:7px 0; font:.65rem var(--mono); }
+.series + .series { margin-top:9px; }
+.series-title { display:block; font:.68rem var(--mono); margin-bottom:4px; }
+.cells { display:grid; grid-template-columns:repeat(14,minmax(0,1fr)); gap:3px; }
+.cell { height:21px; border:1px solid #aeb8bf; }
+.cell[data-level="1"] { background:#bda4a5; }
+.cell[data-level="2"] { background:#95636c; border-color:#95636c; }
+.cell[data-level="3"] { background:var(--wine); border-color:var(--wine); }
+.cell.selected { outline:2px solid #172e3e; outline-offset:1px; border-color:#fff; z-index:1; }
+.scrubber { margin-top:13px; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px; font-size:.88rem; }
+.scrubber input { width:100%; margin:0; accent-color:var(--wine); }
+.reading { margin-top:9px; min-height:2.6em; font-size:.86rem; }
+figcaption { border-top:1px solid #6b879c; padding-top:9px; margin-top:10px; font-size:.78rem; }
+
+
+.about { margin-top:12px; background:var(--paper); }
+.about h2 { font-size:clamp(2rem,4vw,3.8rem); color:var(--wine); }
+.about p { margin:10px 0; max-width:65ch; }
+.board { box-shadow:0 18px 44px #26364424, 0 3px 9px #26364416; }
+.cover {
+  background:linear-gradient(145deg,#d9e7ee 10%,#a7c0d3 65%,#8caac1);
+  box-shadow:inset 0 0 32px #26364424;
+}
+.plate { --chart-accent:#ee728a; color:var(--paper); background:#231117; }
+.plate h2 { color:var(--paper); }
+.layers span { border-color:#a68d98; }
+.layers input:checked + span { background:#7b263c; border-color:#ef91a4; }
+.layers input:focus-visible + span { outline-color:#d5e0e8; }
+.plot { border-color:#8295a5; background:#392633; }
+.cell { border-color:#8295a5; background:#d9e5ee; }
+.cell[data-level="1"] { background:#aabed0; }
+.cell[data-level="2"] { background:#718da6; border-color:#8295a5; }
+.cell[data-level="3"] { background:#3d5369; border-color:#8295a5; }
+.cell.selected { outline-color:var(--chart-accent); }
+.scrubber input { accent-color:var(--chart-accent); }
+
+body { background:#fff; }
+.mission { margin-top:25px; }
+.mission h2 { font-size:clamp(2.5rem,5vw,4.2rem); color:var(--wine); margin-bottom:12px; }
+.mission-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.mission article { display:flex; flex-direction:column; gap:10px; background:#faeef1; }
+.mission article:nth-child(2) { background:#285449; color:#fff; }
+.mission article:nth-child(3) { background:#fbd7ae; }
+.mission article:nth-child(4) { background:#4c050c; color:#fff; }
+.mission h3 { margin:0; font:700 1.8rem/1.05 var(--display); }
+.mission a { margin-top:auto; }
+@media(max-width:900px) { .mission-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) { .mission-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="#start">Taki Pani Urok</a>
+    <nav aria-label="Menu główne">
+      <a href="https://takipaniurok.pl/PMDD.html">O PMDD</a>
+      <a href="https://takipaniurok.pl/dziennik.html">Dziennik</a>
+      <a href="https://takipaniurok.pl/badania.html">Badania</a>
+      <a href="dla-bliskich.html">Dla bliskich</a>
+      <a href="materialy.html">Materiały</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="start">
+  <div class="board">
+    <section class="tile cover" aria-labelledby="title">
+      <div class="sheet" aria-hidden="true"></div>
+      <p class="label">Atlas zdrowia menstruacyjnego</p>
+      <h1 id="title">Cykl<br>pod lupą.</h1>
+      <p>Wiedza o PMDD, dziennik objawów i badania nad zdrowiem menstruacyjnym.</p>
+      <a href="https://takipaniurok.pl/PMDD.html">Zrozum PMDD ↗</a>
+    </section>
+    <a class="tile feature journal" href="https://takipaniurok.pl/dziennik.html">
+      <p class="label">Arkusz do wydruku ↗</p>
+      <h2>Dziennik objawów</h2>
+      <p>Zapisuj, jak zmienia się samopoczucie z dnia na dzień.</p>
+    </a>
+    <a class="tile feature research" href="https://takipaniurok.pl/badania.html">
+      <p class="label">Badania ↗</p>
+      <h2>Zdrowie menstruacyjne</h2>
+      <p>Badanie ankietowe o wpływie cyklu miesiączkowego na codzienne funkcjonowanie.</p>
+    </a>
+    <figure class="tile plate" aria-labelledby="figure-title">
+      <div class="plate-head label"><span>Rycina 01</span><span>Dane ilustracyjne</span></div>
+      <h2 id="figure-title">Dwa zapisy dziennika</h2>
+      <fieldset>
+        <legend>Wybierz obserwację</legend>
+        <div class="layers">
+          <label><input type="radio" name="layer" value="mood" checked><span>Nastrój</span></label>
+          <label><input type="radio" name="layer" value="sleep"><span>Sen</span></label>
+          <label><input type="radio" name="layer" value="activity"><span>Funkcjonowanie</span></label>
+        </div>
+      </fieldset>
+      <div class="plot" aria-hidden="true">
+        <div class="series"><span class="series-title">Zapis A</span><div class="cells"></div></div>
+        <div class="series"><span class="series-title">Zapis B</span><div class="cells"></div></div>
+        <div class="axis"><span>Dzień 1</span><span>7</span><span>14</span></div>
+      </div>
+      <div class="scrubber"><label for="day">Wybierz dzień</label><input id="day" type="range" min="1" max="14" value="7" aria-describedby="reading"></div>
+      <p class="reading" id="reading" aria-live="polite"></p>
+      <figcaption>Dwa fikcyjne fragmenty dziennika po 14 dni. Ciemniejszy odcień oznacza większe zgłaszane trudności.</figcaption>
+    </figure>
+  </div>
+  <nav class="paths" aria-label="Pozostałe sekcje">
+    <a href="dla-bliskich.html">Dla bliskich <span aria-hidden="true">↗</span></a>
+    <a href="https://takipaniurok.pl/wasze_historie.html">Wasze historie <span aria-hidden="true">↗</span></a>
+    <a href="materialy.html">Materiały edukacyjne <span aria-hidden="true">→</span></a>
+  </nav>
+
+
+  <section class="mission" aria-labelledby="mission-title">
+    <h2 id="mission-title">Co robimy?</h2>
+    <div class="mission-grid">
+      <article class="tile"><h3>Informujemy</h3><p>Wyjaśniamy, czym jest PMDD, i udostępniamy materiały edukacyjne.</p><a href="materialy.html">Zobacz materiały →</a></article>
+      <article class="tile"><h3>Wspieramy w diagnozie</h3><p>Udostępniamy dziennik objawów do wydruku, który można zabrać na wizytę.</p><a href="https://takipaniurok.pl/dziennik.html">Otwórz dziennik →</a></article>
+      <article class="tile"><h3>Prowadzimy badania</h3><p>Badamy zdrowie menstruacyjne i jego związek z codziennym funkcjonowaniem.</p><a href="https://takipaniurok.pl/badania.html">Nasze badania →</a></article>
+      <article class="tile"><h3>Dajemy głos</h3><p>Robimy miejsce na historie osób, które doświadczają objawów, i na perspektywę ich bliskich.</p><a href="https://takipaniurok.pl/wasze_historie.html">Wasze historie →</a></article>
+    </div>
+  </section>
+  <section class="tile about" aria-labelledby="about-title">
+    <h2 id="about-title">O stowarzyszeniu</h2>
+    <p>Taki Pani Urok powstało dla osób, których objawy bagatelizowano. Łączymy edukację o PMDD z badaniami nad zdrowiem kobiet. Piszemy też o zdrowiu psychicznym w okresie okołoporodowym.</p>
+    <a href="https://www.instagram.com/takipaniurok/p/DUN4zKaiDVd/">Przeczytaj ogłoszenie zespołu ↗</a>
+  </section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#start">Taki Pani Urok</a><a href="mailto:kontakt@takipaniurok.pl">kontakt@takipaniurok.pl</a></div></footer>
+<script>
+const observations = {
+  mood: {
+    title: 'Nastrój',
+    series: [
+      [0,0,1,1,2,2,3,3,2,1,1,0,0,1],
+      [1,0,0,1,1,2,2,3,3,2,1,1,0,0],
+    ],
+  },
+  sleep: {
+    title: 'Sen',
+    series: [
+      [0,1,0,2,1,1,2,2,3,2,1,0,1,0],
+      [1,2,1,0,0,1,1,2,2,3,2,1,1,0],
+    ],
+  },
+  activity: {
+    title: 'Funkcjonowanie',
+    series: [
+      [0,0,0,1,1,2,2,3,2,1,0,0,1,0],
+      [0,1,0,0,1,1,1,2,3,3,1,1,0,0],
+    ],
+  },
+};
+const meanings = ['brak trudności', 'niewielkie trudności', 'umiarkowane trudności', 'duże trudności'];
+const slider = document.querySelector('#day');
+const reading = document.querySelector('#reading');
+const rows = [...document.querySelectorAll('.cells')];
+const cells = rows.map(row => Array.from({length: 14}, () => {
+  const cell = document.createElement('span');
+  cell.className = 'cell';
+  row.append(cell);
+  return cell;
+}));
+
+function updateFigure() {
+  const day = Number(slider.value);
+  const {title, series} = observations[document.querySelector('[name="layer"]:checked').value];
+  series.forEach((levels, rowIndex) => levels.forEach((level, index) => {
+    const cell = cells[rowIndex][index];
+    cell.dataset.level = level;
+    cell.classList.toggle('selected', index === day - 1);
+  }));
+  const [first, second] = series.map(levels => meanings[levels[day - 1]]);
+  reading.textContent = `Dzień ${day} · ${title}. A — ${first}. B — ${second}.`;
+}
+
+slider.addEventListener('input', updateFigure);
+document.querySelector('fieldset').addEventListener('change', updateFigure);
+updateFigure();
+
+</script>
+</body>
+</html>

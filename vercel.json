@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "installCommand": "git clone --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git /tmp/health-tracker-flutter",
+  "installCommand": "npm install --omit=dev && git clone --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git /tmp/health-tracker-flutter",
   "buildCommand": "/tmp/health-tracker-flutter/bin/flutter build web --release",
   "outputDirectory": "build/web"
 }

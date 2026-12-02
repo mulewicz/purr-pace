@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
@@ -6,6 +7,8 @@ import 'package:health/health.dart';
 import '../models/health_data.dart';
 import '../models/metric_history.dart';
 import '../services/step_history_reader.dart';
+import '../services/apple_health_export.dart';
+import '../services/health_sync_service.dart';
 import '../models/local_health_state.dart';
 import '../repositories/account_local_store.dart';
 import '../repositories/local_health_repository.dart';
@@ -94,7 +97,8 @@ class HealthProvider extends LifecycleChangeNotifier {
     _day = _now().toLocal();
     ready = _loadLocalState();
     unawaited(ready
-        .then((_) => _restoreAppleHealthConnection())
+        .then((_) =>
+            kIsWeb ? _restoreWebHealth() : _restoreAppleHealthConnection())
         .catchError((Object error) {
       if (isDisposed) return;
       _syncError = 'Apple Health could not be restored. Try again.';
@@ -278,6 +282,9 @@ class HealthProvider extends LifecycleChangeNotifier {
     final dates = recentMetricDates(_day);
     _stepCounts.removeWhere((date, _) => !dates.contains(date));
     _applyLocalToData();
+    if (_importedAppleHealth.isNotEmpty || _healthSyncPoints.isNotEmpty) {
+      _applyAppleHealthImport();
+    }
     if (notify) notifyListeners();
   }
 
@@ -292,6 +299,7 @@ class HealthProvider extends LifecycleChangeNotifier {
         activeMinutes: 0,
         floors: 0);
     _hasStepMeasurementToday = false;
+    _manualWorkoutMinutes = 0;
     _currentHeartRate = null;
     _lastHeartRateMeasuredAt = null;
     _restingHeartRate = null;
@@ -539,30 +547,7 @@ class HealthProvider extends LifecycleChangeNotifier {
       return _appleHealthConnected;
     }
     final temperature = _latestNumeric(daily, HealthDataType.BODY_TEMPERATURE);
-    final heartRatePoints = daily
-        .where((point) => point.type == HealthDataType.HEART_RATE)
-        .toList()
-      ..sort((first, second) => second.dateTo.compareTo(first.dateTo));
-    final heartRateValues = heartRatePoints.map(_numericValue).toList();
-    final latestHeartRatePoints = [...heartRatePoints, ...weeklyHeartRate]
-      ..sort((first, second) => second.dateTo.compareTo(first.dateTo));
-    final latestHeartRate =
-        latestHeartRatePoints.isEmpty ? null : latestHeartRatePoints.first;
-    _currentHeartRate =
-        latestHeartRate == null ? null : _numericValue(latestHeartRate).round();
-    _lastHeartRateMeasuredAt = latestHeartRate?.dateTo;
-    _restingHeartRate =
-        _latestNumeric(daily, HealthDataType.RESTING_HEART_RATE)?.round();
-    _todayHeartRateMin = heartRateValues.isEmpty
-        ? null
-        : heartRateValues
-            .reduce((first, second) => first < second ? first : second)
-            .round();
-    _todayHeartRateMax = heartRateValues.isEmpty
-        ? null
-        : heartRateValues
-            .reduce((first, second) => first > second ? first : second)
-            .round();
+    _applyPulse(daily, weeklyHeartRate, dayStart);
     final dates = stepHistory.dates;
     final previousCounts = _stepCounts;
     _stepCounts = {
@@ -616,20 +601,6 @@ class HealthProvider extends LifecycleChangeNotifier {
           .fold<double>(0, (sum, point) => sum + _numericValue(point))
           .round();
     });
-    _weeklyHeartRate = List.generate(7, (index) {
-      final date =
-          DateTime(weekStart.year, weekStart.month, weekStart.day + index);
-      final values = weeklyHeartRate
-          .where((point) =>
-              point.dateTo.year == date.year &&
-              point.dateTo.month == date.month &&
-              point.dateTo.day == date.day)
-          .map(_numericValue)
-          .toList();
-      if (values.isEmpty) return null;
-      return (values.reduce((sum, value) => sum + value) / values.length)
-          .round();
-    });
     _lastSyncedAt = now;
     final hasImportedData = daily.isNotEmpty ||
         sleep.isNotEmpty ||
@@ -655,6 +626,249 @@ class HealthProvider extends LifecycleChangeNotifier {
     }
     if (notify) notifyListeners();
     return hasImportedData;
+  }
+
+  void _applyPulse(List<HealthDataPoint> daily,
+      List<HealthDataPoint> weeklyHeartRate, DateTime today) {
+    final heartRatePoints = daily
+        .where((point) => point.type == HealthDataType.HEART_RATE)
+        .toList()
+      ..sort((first, second) => second.dateTo.compareTo(first.dateTo));
+    final heartRateValues = heartRatePoints.map(_numericValue).toList();
+    final latestHeartRatePoints = [...heartRatePoints, ...weeklyHeartRate]
+      ..sort((first, second) => second.dateTo.compareTo(first.dateTo));
+    final latestHeartRate =
+        latestHeartRatePoints.isEmpty ? null : latestHeartRatePoints.first;
+    _currentHeartRate =
+        latestHeartRate == null ? null : _numericValue(latestHeartRate).round();
+    _lastHeartRateMeasuredAt = latestHeartRate?.dateTo;
+    _restingHeartRate =
+        _latestNumeric(daily, HealthDataType.RESTING_HEART_RATE)?.round();
+    _todayHeartRateMin = heartRateValues.isEmpty
+        ? null
+        : heartRateValues
+            .reduce((first, second) => first < second ? first : second)
+            .round();
+    _todayHeartRateMax = heartRateValues.isEmpty
+        ? null
+        : heartRateValues
+            .reduce((first, second) => first > second ? first : second)
+            .round();
+    _weeklyHeartRate = List.generate(7, (index) {
+      final date = DateTime(today.year, today.month, today.day - 6 + index);
+      final values = weeklyHeartRate
+          .where((point) =>
+              point.dateTo.year == date.year &&
+              point.dateTo.month == date.month &&
+              point.dateTo.day == date.day)
+          .map(_numericValue)
+          .toList();
+      if (values.isEmpty) return null;
+      return (values.reduce((sum, value) => sum + value) / values.length)
+          .round();
+    });
+  }
+
+  static const _importKey = 'apple_health_import_v1';
+  List<HealthDataPoint> _importedAppleHealth = const [];
+  DateTime? _lastAppleHealthImport;
+  DateTime? get lastAppleHealthImport => _lastAppleHealthImport;
+  bool get canImportAppleHealth =>
+      kIsWeb && !_isRestoringAppleHealth && !_isSyncing;
+
+  Future<void> importAppleHealthFile(Uint8List bytes) async {
+    if (!canImportAppleHealth || isDisposed) return;
+    _isSyncing = true;
+    notifyListeners();
+    try {
+      final now = _now();
+      final points =
+          await compute((data) => parseAppleHealthExport(data, now), bytes);
+      if (isDisposed) return;
+      await _store.writeString(
+          _importKey,
+          jsonEncode({
+            'importedAt': now.toIso8601String(),
+            'records': points,
+          }));
+      if (isDisposed) return;
+      _importedAppleHealth = points;
+      _healthSyncPoints = const [];
+      _lastAppleHealthImport = now;
+      _syncError = null;
+      _healthySyncRevision++;
+      refreshDay(notify: false);
+      _applyAppleHealthImport();
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
+    }
+  }
+
+  List<HealthDataPoint> _healthSyncPoints = const [];
+  bool _isRefreshingHealthySync = false;
+  bool get isRefreshingHealthySync => _isRefreshingHealthySync;
+  DateTime? _lastHealthySync;
+  DateTime? get lastHealthySync => _lastHealthySync;
+  bool _healthySyncConnected = false;
+  bool get healthySyncConnected => _healthySyncConnected;
+
+  Future<void> _restoreWebHealth() async {
+    unawaited(refreshHealthySync());
+    await _restoreAppleHealthImport();
+  }
+
+  Future<String> createHealthySyncToken() async {
+    final userId = _store.userId;
+    if (userId == null)
+      throw StateError('Sign in before connecting HealthySync.');
+    final response = await healthSyncRequest('PUT', userId);
+    if (!isDisposed) {
+      _healthySyncRevision++;
+      _healthySyncConnected = true;
+      notifyListeners();
+    }
+    return response['uploadToken'] as String;
+  }
+
+  Future<void> disconnectHealthySync() async {
+    await healthSyncRequest('DELETE', _store.userId!);
+    if (isDisposed) return;
+    _healthySyncRevision++;
+    _healthySyncConnected = false;
+    _lastHealthySync = null;
+    _healthSyncPoints = const [];
+    _applyAppleHealthImport();
+    notifyListeners();
+  }
+
+  int _healthySyncRevision = 0;
+
+  Future<void> refreshHealthySync({bool reportErrors = false}) async {
+    final userId = _store.userId;
+    if (!kIsWeb || userId == null || isDisposed || _isRefreshingHealthySync) {
+      return;
+    }
+    final revision = _healthySyncRevision;
+    _isRefreshingHealthySync = true;
+    try {
+      final response = await healthSyncRequest('GET', userId);
+      if (isDisposed || revision != _healthySyncRevision) return;
+      final points = healthSyncPoints(response['records'] as List);
+      final syncedAt = response['syncedAt'] as int?;
+      final hadPoints = _healthSyncPoints.isNotEmpty;
+      _healthSyncPoints = points;
+      _healthySyncConnected = response['connected'] == true;
+      _lastHealthySync = syncedAt == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(syncedAt);
+      if (hadPoints || points.isNotEmpty) {
+        refreshDay(notify: false);
+        _applyAppleHealthImport();
+      }
+    } catch (_) {
+      if (reportErrors) rethrow;
+    } finally {
+      _isRefreshingHealthySync = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _restoreAppleHealthImport() async {
+    final stored = await _store.readString(_importKey);
+    if (stored == null || isDisposed) return;
+    final snapshot = jsonDecode(stored) as Map<String, dynamic>;
+    final points = (snapshot['records'] as List)
+        .map((record) =>
+            HealthDataPoint.fromJson(record as Map<String, dynamic>))
+        .toList();
+    _lastAppleHealthImport = DateTime.parse(snapshot['importedAt'] as String);
+    _importedAppleHealth = points;
+    refreshDay(notify: false);
+    _applyAppleHealthImport();
+  }
+
+  int _manualWorkoutMinutes = 0;
+
+  void _applyAppleHealthImport() {
+    final dates = recentMetricDates(_day);
+    final today = dates.last;
+    final points =
+        _healthSyncPoints.isEmpty ? _importedAppleHealth : _healthSyncPoints;
+    final steps =
+        points.where((point) => point.type == HealthDataType.STEPS).toList();
+    _stepCounts = {};
+    for (final day in dates) {
+      final count = importedStepCount(steps, day);
+      if (count != null) _stepCounts[day] = count;
+    }
+    final pulse = points
+        .where((point) =>
+            point.type == HealthDataType.HEART_RATE &&
+            !point.dateTo.isBefore(dates.first))
+        .toList();
+    final daily =
+        points.where((point) => sameHealthDay(point.dateTo, today)).toList();
+    _applyPulse(daily, pulse, today);
+    final todaySteps = _stepCounts[today];
+    _hasStepMeasurementToday = todaySteps != null;
+    List<double> totals(HealthDataType type) {
+      final samples = points.where((point) => point.type == type).toList();
+      return dates
+          .map((day) => importedActivityTotal(samples, day) ?? 0)
+          .toList();
+    }
+
+    _weeklyCalories = totals(HealthDataType.ACTIVE_ENERGY_BURNED)
+        .map((value) => value.round())
+        .toList();
+    _weeklyFloors = totals(HealthDataType.FLIGHTS_CLIMBED)
+        .map((value) => value.round())
+        .toList();
+    final exerciseMinutes = totals(HealthDataType.EXERCISE_TIME).last.round();
+    var streak = 0;
+    for (final day in (todaySteps ?? 0) > 0
+        ? dates.reversed
+        : dates.take(dates.length - 1).toList().reversed) {
+      if ((_stepCounts[day] ?? 0) <= 0) break;
+      streak++;
+    }
+    _data = _data.copyWith(
+      steps: todaySteps ?? 0,
+      heartRate: _currentHeartRate ?? 0,
+      calories: _weeklyCalories.last,
+      floors: _weeklyFloors.last,
+      distanceKm: totals(HealthDataType.DISTANCE_WALKING_RUNNING).last / 1000,
+      activeMinutes: exerciseMinutes + _manualWorkoutMinutes,
+      activeDaysThisWeek: _stepCounts.values.where((count) => count > 0).length,
+      streakDays: streak,
+    );
+
+    final sleep = <HealthDataPoint>[];
+    for (final day in dates) {
+      final sources = <String, List<HealthDataPoint>>{};
+      for (final point in points) {
+        if (_sleepTypes.contains(point.type) &&
+            sameHealthDay(point.dateTo, day)) {
+          sources.putIfAbsent(point.sourceId, () => []).add(point);
+        }
+      }
+      var longest = Duration.zero;
+      List<HealthDataPoint> best = const [];
+      for (final source in sources.values) {
+        final asleep = _buildSleepSummary(source).asleep;
+        if (asleep > longest) {
+          longest = asleep;
+          best = source;
+        }
+      }
+      sleep.addAll(best);
+    }
+    final lastNight =
+        sleep.where((point) => sameHealthDay(point.dateTo, today)).toList();
+    _sleepSummary = _buildSleepSummary(lastNight);
+    _sleepStages = _buildSleepStages(lastNight);
+    _weeklySleep = _buildWeeklySleep(sleep, today);
   }
 
   Future<void> _restoreAppleHealthConnection() async {
@@ -950,6 +1164,7 @@ class HealthProvider extends LifecycleChangeNotifier {
 
   void updateActiveMinutes(int value) {
     if (value < 0) return;
+    _manualWorkoutMinutes += value - _data.activeMinutes;
     _data = _data.copyWith(
       activeMinutes: value,
     );

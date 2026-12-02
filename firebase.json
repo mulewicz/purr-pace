@@ -3,5 +3,11 @@
     "providers": {
       "emailPassword": true
     }
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "europe-central2",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   }
 }

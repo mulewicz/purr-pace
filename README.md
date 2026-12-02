@@ -45,3 +45,27 @@ Funkcja usuwania lokalnych danych czyści SharedPreferences i wylogowuje użytko
 ## Dokumentacja
 
 Przegląd i poprawki opisano w [REVIEW_NOTES.md](REVIEW_NOTES.md).
+
+## HealthySync na Vercelu
+
+Integracja korzysta z istniejącego Firebase Authentication i prywatnej kolekcji
+`purrPaceHealthSync` w Cloud Firestore. W projekcie Firebase
+`health-tracker-ui-ola-2026` utwórz domyślną bazę Firestore w trybie
+produkcyjnym, jeśli jeszcze jej nie ma. Dostęp kliencki do tej kolekcji ma być
+zablokowany regułami Firestore. Odczyt i zapis wykonuje wyłącznie funkcja Vercel
+za pomocą Firebase Admin.
+
+W **Vercel → Settings → Environment Variables** ustaw
+`FIREBASE_ADMIN_SERVICE_ACCOUNT` na JSON konta usługi z tego projektu,
+z uprawnieniami do odczytu użytkowników Firebase Authentication i odczytu/zapisu
+Firestore. Klucz należy zapisać tylko jako zmienną **Production** w Vercelu.
+Następnie wdróż **katalog główny repozytorium**, ponieważ folder `build/web`
+zawiera wyłącznie pliki Flutter Web i nie zawiera funkcji `api/`.
+
+Użytkownik zalogowany do Purr & Pace otwiera **Settings → Data sources →
+HealthySync → Create token**, a następnie w HealthySync wybiera **My own backend**
+i wpisuje URL bazowy oraz token wyświetlone w oknie. HealthySync sam dodaje
+ścieżkę `/api/apple-health/sync`. Po pierwszym przesłaniu danych wybierz
+**Refresh data** albo wróć do Purr & Pace. Token pozwala wyłącznie przesyłać dane
+do tego konta. **Replace token** unieważnia stary token, a **Disconnect and
+delete data** usuwa zapis z serwera.

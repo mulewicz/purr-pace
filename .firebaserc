@@ -1,1 +1,7 @@
-{"projects":{"default":"health-tracker-ui-ola-2026"}}
+{
+  "projects": {
+    "default": "health-tracker-ui-ola-2026"
+  },
+  "targets": {},
+  "etags": {}
+}

@@ -69,7 +69,7 @@ class HealthTrackerApp extends StatelessWidget {
     final appSettings = context.watch<AppSettingsProvider>();
 
     return MaterialApp(
-      title: 'Health Tracker UI',
+      title: 'Purr & Pace',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       darkTheme: buildAppTheme(brightness: Brightness.dark),

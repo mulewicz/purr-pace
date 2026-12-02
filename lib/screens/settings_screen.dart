@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -255,6 +256,8 @@ class SettingsScreen extends StatelessWidget {
   }
 
   String _dataSourcesSummary(HealthProvider health) {
+    if (kIsWeb) return 'Import steps, pulse and sleep from Apple Health';
+
     if (health.appleHealthConnected) {
       return 'Apple Health connected';
     }
