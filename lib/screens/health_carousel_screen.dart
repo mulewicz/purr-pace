@@ -229,16 +229,13 @@ class _FloorsTodayCard extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                  color: AppColors.yellow.withValues(alpha: .15),
-                  shape: BoxShape.circle),
-              child: const Icon(Icons.stairs_rounded,
-                  color: AppColors.yellow, size: 34),
+            Image.asset(
+              'assets/placeholders/cat_floors.png',
+              width: 150,
+              height: 128,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
             ),
-            const SizedBox(height: 14),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: play ? floors.toDouble() : 0),
               duration: const Duration(milliseconds: 900),

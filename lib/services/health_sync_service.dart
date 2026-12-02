@@ -13,8 +13,9 @@ Future<Map<String, dynamic>> healthSyncRequest(
     throw StateError('Sign in before connecting HealthySync.');
   }
   final token = await user.getIdToken();
-  if (token == null)
+  if (token == null) {
     throw StateError('Sign in again before connecting HealthySync.');
+  }
   final request = http.Request(method, healthSyncEndpoint)
     ..headers['Authorization'] = 'Bearer $token';
   final client = http.Client();

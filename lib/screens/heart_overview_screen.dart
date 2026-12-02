@@ -118,14 +118,24 @@ class HeartOverviewScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: accent),
-            onPressed: () => _showPulseGuide(context),
-            icon: const Icon(Icons.info_outline_rounded),
-            label: const Text('Learn more'),
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: accent),
+              onPressed: () => _showPulseGuide(context),
+              icon: const Icon(Icons.info_outline_rounded),
+              label: const Text('Learn more'),
+            ),
+            Flexible(
+                child: Image.asset(
+              'assets/placeholders/cat_pulse.png',
+              width: 96,
+              height: 100,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+            )),
+          ],
         ),
       ],
     );

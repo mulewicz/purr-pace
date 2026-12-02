@@ -23,7 +23,9 @@ import '../widgets/storage_retry_notice.dart';
 import '../widgets/health_targets_sheet.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.visualisation = false});
+
+  final bool visualisation;
 
   @override
   Widget build(BuildContext context) {
@@ -130,14 +132,16 @@ class SettingsScreen extends StatelessWidget {
                       '${health.data.stepsGoal} steps • ${health.data.caloriesGoal} kcal • ${health.data.waterGoal} L',
                   onTap: () => showHealthTargetsSheet(context),
                 ),
-                const SettingsGroupDivider(),
-                SettingsControlRow(
-                  icon: Icons.health_and_safety_outlined,
-                  tint: AppColors.red,
-                  title: 'Data sources',
-                  subtitle: _dataSourcesSummary(health),
-                  onTap: () => showSettingsDataSources(context),
-                ),
+                if (!visualisation) ...[
+                  const SettingsGroupDivider(),
+                  SettingsControlRow(
+                    icon: Icons.health_and_safety_outlined,
+                    tint: AppColors.red,
+                    title: 'Data sources',
+                    subtitle: _dataSourcesSummary(health),
+                    onTap: () => showSettingsDataSources(context),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 30),
@@ -153,7 +157,7 @@ class SettingsScreen extends StatelessWidget {
                   tint: AppColors.red,
                   title: 'Notifications',
                   subtitle: preferences.notificationsEnabled
-                      ? 'Reminders and health alerts are on'
+                      ? 'In-app reminders are on'
                       : 'All notifications are off',
                   trailing: Switch.adaptive(
                     value: preferences.notificationsEnabled,
@@ -161,14 +165,6 @@ class SettingsScreen extends StatelessWidget {
                     onChanged: (value) => runStorageAction(context,
                         () => preferences.setNotificationsEnabled(value)),
                   ),
-                ),
-                const SettingsGroupDivider(),
-                SettingsControlRow(
-                  icon: Icons.language_rounded,
-                  tint: AppColors.blue,
-                  title: 'Language',
-                  subtitle: preferences.language,
-                  onTap: () => showSettingsLanguagePicker(context),
                 ),
                 const SettingsGroupDivider(),
                 SettingsControlRow(
@@ -180,52 +176,46 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 30),
-            const SettingsSectionLabel(
-              title: 'Privacy & account',
-              subtitle: 'Manage health-data access and your session.',
-            ),
-            const SizedBox(height: 12),
-            SettingsGroup(
-              children: [
-                SettingsControlRow(
-                  icon: Icons.restore_rounded,
-                  tint: AppColors.blue,
-                  title: 'Import previous device data',
-                  subtitle:
-                      'Recover calendar and focus data from older versions',
-                  onTap: () => importPreviousAccountData(context),
-                ),
-                const SettingsGroupDivider(),
-                SettingsControlRow(
-                  icon: Icons.shield_outlined,
-                  tint: AppColors.green,
-                  title: 'Privacy',
-                  subtitle: 'Permissions, sharing and app lock',
-                  onTap: () => showSettingsPrivacy(context),
-                ),
-                const SettingsGroupDivider(),
-                SettingsControlRow(
-                  icon: Icons.logout_rounded,
-                  tint: AppColors.blue,
-                  title: 'Sign out',
-                  subtitle: auth.email ?? 'End this local session',
-                  onTap: () => signOutFromSettings(context),
-                ),
-                const SettingsGroupDivider(),
-                SettingsControlRow(
-                  icon: Icons.delete_outline_rounded,
-                  tint: AppColors.red,
-                  title: 'Clear this account’s local data',
-                  subtitle: 'Other accounts are kept',
-                  onTap: () => confirmLocalAccountDeletion(context),
-                ),
-              ],
-            ),
+            if (!visualisation) ...[
+              const SizedBox(height: 30),
+              const SettingsSectionLabel(
+                title: 'Privacy & account',
+                subtitle: 'Manage health-data access and your session.',
+              ),
+              const SizedBox(height: 12),
+              SettingsGroup(
+                children: [
+                  SettingsControlRow(
+                    icon: Icons.restore_rounded,
+                    tint: AppColors.blue,
+                    title: 'Import previous device data',
+                    subtitle:
+                        'Recover calendar and focus data from older versions',
+                    onTap: () => importPreviousAccountData(context),
+                  ),
+                  const SettingsGroupDivider(),
+                  SettingsControlRow(
+                    icon: Icons.logout_rounded,
+                    tint: AppColors.blue,
+                    title: 'Sign out',
+                    subtitle: auth.email ?? 'End this local session',
+                    onTap: () => signOutFromSettings(context),
+                  ),
+                  const SettingsGroupDivider(),
+                  SettingsControlRow(
+                    icon: Icons.delete_outline_rounded,
+                    tint: AppColors.red,
+                    title: 'Clear this account’s local data',
+                    subtitle: 'Other accounts are kept',
+                    onTap: () => confirmLocalAccountDeletion(context),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 14),
             const Center(
               child: Text(
-                'Health Tracker • Version 1.0.0',
+                'Purr & Pace',
                 style: TextStyle(color: AppColors.muted, fontSize: 11),
               ),
             ),

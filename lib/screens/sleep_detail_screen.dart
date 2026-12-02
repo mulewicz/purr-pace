@@ -43,7 +43,14 @@ class SleepDetailScreen extends StatelessWidget {
               style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
           ),
-          const SizedBox(height: 20),
+          Center(
+              child: Image.asset(
+            'assets/placeholders/cat_sleep.png',
+            width: 152,
+            height: 126,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+          )),
           _SleepTimeCard(sleep: sleep),
           const SizedBox(height: 30),
           Row(
@@ -113,7 +120,7 @@ class SleepDetailScreen extends StatelessWidget {
           const Text('Your overnight average',
               style: TextStyle(color: AppColors.muted, fontSize: 12)),
           const SizedBox(height: 14),
-          const _SleepingHeartRateCard(),
+          _SleepingHeartRateCard(measurement: health.sleepingHeartRate),
           const SizedBox(height: 30),
           Text('Weekly consistency',
               style: Theme.of(context).textTheme.titleMedium),
@@ -695,41 +702,59 @@ class _SleepStageRow extends StatelessWidget {
 }
 
 class _SleepingHeartRateCard extends StatelessWidget {
-  const _SleepingHeartRateCard();
+  const _SleepingHeartRateCard({required this.measurement});
+  final ({int? current, int? previousAverage}) measurement;
 
   @override
-  Widget build(BuildContext context) => SoftCard(
-        child: Row(
-          children: [
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                  color: AppColors.pink.withValues(alpha: .14),
-                  shape: BoxShape.circle),
-              child: const Icon(Icons.favorite_rounded,
-                  color: AppColors.deepRed, size: 24),
+  Widget build(BuildContext context) {
+    final current = measurement.current;
+    final prior = measurement.previousAverage;
+    return SoftCard(
+      child: Row(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+                color: AppColors.pink.withValues(alpha: .14),
+                shape: BoxShape.circle),
+            child: const Icon(Icons.favorite_rounded,
+                color: AppColors.deepRed, size: 24),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(current == null ? '—' : '$current bpm',
+                    style: const TextStyle(
+                        fontSize: 21, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                const Text('Sleeping HR',
+                    style: TextStyle(color: AppColors.muted, fontSize: 11)),
+              ],
             ),
-            const SizedBox(width: 13),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('57 bpm',
-                      style:
-                          TextStyle(fontSize: 21, fontWeight: FontWeight.w600)),
-                  SizedBox(height: 2),
-                  Text('Sleeping HR',
-                      style: TextStyle(color: AppColors.muted, fontSize: 11)),
-                ],
-              ),
-            ),
-            const Text('4 bpm below your average',
-                textAlign: TextAlign.right,
-                style: TextStyle(color: AppColors.green, fontSize: 10)),
-          ],
-        ),
-      );
+          ),
+          if (current != null && prior != null)
+            Flexible(
+                child: Text(
+              current == prior
+                  ? 'Matches your recent average'
+                  : '${(current - prior).abs()} bpm ${current > prior ? 'above' : 'below'} your recent average',
+              textAlign: TextAlign.right,
+              style: const TextStyle(color: AppColors.muted, fontSize: 10),
+            )),
+          if (current == null)
+            const Flexible(
+                child: Text(
+              'No overnight pulse data',
+              textAlign: TextAlign.right,
+              style: TextStyle(color: AppColors.muted, fontSize: 10),
+            )),
+        ],
+      ),
+    );
+  }
 }
 
 class _WeeklyConsistencyCard extends StatelessWidget {

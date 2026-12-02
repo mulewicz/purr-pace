@@ -1,6 +1,7 @@
 import CoreMotion
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -40,6 +41,25 @@ import UIKit
       ])
     case "getPedometerToday":
       getPedometerToday(result: result)
+    case "prepareFocusAlert":
+      UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in
+        DispatchQueue.main.async { result(nil) }
+      }
+    case "showFocusAlert":
+      let content = UNMutableNotificationContent()
+      content.title = "Come back to save your cat!"
+      content.body = "You have 5 seconds before the aliens take your cat."
+      content.sound = .default
+      UNUserNotificationCenter.current().add(
+        UNNotificationRequest(identifier: "focus-return", content: content, trigger: nil)
+      ) { _ in
+        DispatchQueue.main.async { result(nil) }
+      }
+    case "dismissFocusAlert":
+      let center = UNUserNotificationCenter.current()
+      center.removePendingNotificationRequests(withIdentifiers: ["focus-return"])
+      center.removeDeliveredNotifications(withIdentifiers: ["focus-return"])
+      result(nil)
     case "haptic":
       let pattern = (call.arguments as? [String: Any])?["pattern"] as? String
       let generator: UIImpactFeedbackGenerator

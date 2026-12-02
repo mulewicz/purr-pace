@@ -167,6 +167,21 @@ class _WorkoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tracking = workout.tracking;
+    final synced = tracking == null
+        ? null
+        : context
+            .watch<HealthProvider>()
+            .workoutMeasurements(
+              tracking.startedAt,
+              tracking.startedAt.add(Duration(seconds: tracking.totalSeconds)),
+            )
+            .calories;
+    final calories = workout.calories > 0 ? workout.calories : synced;
+    final details = [
+      if (workout.distanceKm > 0) '${workout.distanceKm.toStringAsFixed(1)} km',
+      if (calories != null) '$calories kcal',
+    ];
     return InkWell(
       onTap: () => showCalendarWorkoutSummary(context, workout),
       borderRadius: BorderRadius.circular(20),
@@ -196,9 +211,8 @@ class _WorkoutCard extends StatelessWidget {
                       '${workout.durationMinutes} min • ${workout.intensity} intensity',
                       style: const TextStyle(
                           color: AppColors.muted, fontSize: 11)),
-                  if (workout.distanceKm > 0)
-                    Text(
-                        '${workout.distanceKm.toStringAsFixed(1)} km • ${workout.calories} kcal',
+                  if (details.isNotEmpty)
+                    Text(details.join(' • '),
                         style: const TextStyle(
                             color: AppColors.muted, fontSize: 11)),
                 ],

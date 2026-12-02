@@ -3,6 +3,7 @@ import '../repositories/account_local_store.dart';
 import '../repositories/calendar_repository.dart';
 import '../models/calendar_models.dart';
 import '../models/calendar_snapshot.dart';
+import '../models/period_history.dart';
 
 export '../models/calendar_models.dart';
 
@@ -57,6 +58,12 @@ class CalendarDataProvider extends LifecycleChangeNotifier {
       .toList();
 
   PeriodLog? periodLogFor(DateTime date) => _periodLogs[calendarDateKey(date)];
+  bool isForecastPeriodDay(DateTime date) =>
+      periodHistory.isForecastDay(date, DateTime.now(), _periodLength);
+
+  PeriodHistory _periodHistory = PeriodHistory(const []);
+  PeriodHistory get periodHistory => _periodHistory;
+
   int get cycleLength => _cycleLength;
   int get periodLength => _periodLength;
   DateTime get cycleStart => _cycleStart;
@@ -195,6 +202,7 @@ class CalendarDataProvider extends LifecycleChangeNotifier {
       ..clear()
       ..addEntries(saved.periodLogs
           .map((log) => MapEntry(calendarDateKey(log.date), log)));
+    _periodHistory = PeriodHistory(_periodLogs.values);
   }
 
   /// Publish a change only after saving it; serialize simultaneous edits so
@@ -249,8 +257,34 @@ class CalendarDataProvider extends LifecycleChangeNotifier {
       });
   Future<void> deleteWorkEvent(String id) => _mutate((state) => state.copyWith(
       workEvents: state.workEvents.where((event) => event.id != id).toList()));
-  Future<void> addWorkout(WorkoutCalendarEvent workout) => _mutate(
-      (state) => state.copyWith(workouts: [...state.workouts, workout]));
+  bool hasLongerTrackedWorkout(WorkoutCalendarEvent workout) =>
+      _workouts.any((item) =>
+          item.id != workout.id &&
+          item.type == workout.type &&
+          item.tracking?.hasGpsDistance == true &&
+          item.distanceKm >= workout.distanceKm);
+
+  bool hasFasterTrackedFiveK(WorkoutCalendarEvent workout) {
+    int? firstFive(WorkoutCalendarEvent item) {
+      final splits = item.tracking?.splits;
+      return splits == null || splits.length < 5
+          ? null
+          : splits.take(5).reduce((a, b) => a + b);
+    }
+
+    final time = firstFive(workout);
+    return time != null &&
+        _workouts.any((item) =>
+            item.id != workout.id &&
+            item.type == 'Running' &&
+            (firstFive(item) ?? time + 1) <= time);
+  }
+
+  Future<void> addWorkout(WorkoutCalendarEvent workout) =>
+      _mutate((state) => state.copyWith(workouts: [
+            ...state.workouts.where((item) => item.id != workout.id),
+            workout,
+          ]));
   Future<void> deleteWorkout(String id) => _mutate((state) => state.copyWith(
       workouts: state.workouts.where((workout) => workout.id != id).toList()));
   Future<void> savePeriodLog(PeriodLog log) =>
@@ -259,6 +293,25 @@ class CalendarDataProvider extends LifecycleChangeNotifier {
                 .where((item) => !sameCalendarDay(item.date, log.date)),
             log,
           ]));
+  Future<void> recordPeriodStart(DateTime date) => _mutate((state) {
+        final previous = state.periodLogs
+            .where((log) => sameCalendarDay(log.date, date))
+            .firstOrNull;
+        return state.copyWith(periodLogs: [
+          ...state.periodLogs.where((log) => !sameCalendarDay(log.date, date)),
+          PeriodLog(
+            date: calendarDateOnly(date),
+            symptoms: previous?.symptoms ?? const [],
+            mood: previous?.mood ?? '',
+            cramps: previous?.cramps ?? 0,
+            flow: previous?.flow ?? 'None',
+            energy: previous?.energy ?? 0,
+            notes: previous?.notes ?? '',
+            startsPeriod: true,
+          ),
+        ]);
+      });
+
   Future<void> setCycleStart(DateTime value) =>
       _mutate((state) => state.copyWith(cycleStart: value));
 

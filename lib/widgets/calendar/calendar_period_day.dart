@@ -24,7 +24,7 @@ class CalendarPeriodDayCard extends StatelessWidget {
         subtitle: predicted
             ? 'Log your symptoms and how you feel to improve cycle insights.'
             : 'Track mood, cramps, flow, energy and symptoms.',
-        button: 'Log cycle',
+        button: 'Log symptoms',
         onTap: () => showCalendarPeriodLogForm(context, date),
       );
     }
@@ -45,8 +45,8 @@ class CalendarPeriodDayCard extends StatelessWidget {
               children: [
                 const Icon(Icons.favorite_rounded, color: AppColors.deepRed),
                 const SizedBox(width: 8),
-                const Text('Cycle log',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
+                Text(currentLog.startsPeriod ? 'Period started' : 'Cycle log',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
                 const Spacer(),
                 Text(currentLog.mood,
                     style: const TextStyle(
@@ -58,9 +58,12 @@ class CalendarPeriodDayCard extends StatelessWidget {
               spacing: 7,
               runSpacing: 7,
               children: [
-                _InfoChip('Flow: ${currentLog.flow}'),
-                _InfoChip('Cramps: ${currentLog.cramps}/5'),
-                _InfoChip('Energy: ${currentLog.energy}/5'),
+                if (currentLog.flow != 'None')
+                  _InfoChip('Flow: ${currentLog.flow}'),
+                if (currentLog.cramps > 0)
+                  _InfoChip('Cramps: ${currentLog.cramps}/5'),
+                if (currentLog.energy > 0)
+                  _InfoChip('Energy: ${currentLog.energy}/5'),
                 ...currentLog.symptoms.map(_InfoChip.new),
               ],
             ),

@@ -153,21 +153,27 @@ class CalendarDayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final marker = _markerFor(kind, date, data);
-    final periodRange =
-        kind == CalendarKind.period && data.isPredictedPeriodDay(date);
+    final period = kind == CalendarKind.period;
+    final bleeding = period && (data.periodLogFor(date)?.hasBleeding ?? false);
+    final periodRange = period && data.isForecastPeriodDay(date);
+    const rose = Color(0xFFF3A7BC);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
         decoration: BoxDecoration(
-          color: selected
-              ? calendarModeAccent(kind)
-              : periodRange
-                  ? AppColors.pink.withValues(alpha: .30)
+          color: bleeding
+              ? rose
+              : selected && !period
+                  ? calendarModeAccent(kind)
                   : Colors.transparent,
-          border: today && !selected
-              ? Border.all(color: calendarModeAccent(kind))
-              : null,
+          border: period && selected
+              ? Border.all(color: const Color(0xFF704369), width: 2)
+              : periodRange
+                  ? Border.all(color: rose)
+                  : today && !selected
+                      ? Border.all(color: calendarModeAccent(kind))
+                      : null,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -175,7 +181,11 @@ class CalendarDayCell extends StatelessWidget {
           children: [
             Text('${date.day}',
                 style: TextStyle(
-                  color: selected ? calendarSelectedText(kind) : textColor,
+                  color: bleeding
+                      ? AppColors.ink
+                      : selected && !period
+                          ? calendarSelectedText(kind)
+                          : textColor,
                   fontSize: 13,
                   fontWeight:
                       selected || today ? FontWeight.w700 : FontWeight.w500,
@@ -206,12 +216,9 @@ class CalendarDayCell extends StatelessWidget {
                 count: count);
       case CalendarKind.period:
         final log = data.periodLogFor(date);
-        return log == null
+        return log == null || log.symptoms.isEmpty
             ? null
-            : Icon(Icons.favorite_rounded,
-                color:
-                    selected ? calendarSelectedText(kind) : AppColors.deepRed,
-                size: 12);
+            : const _DotMarker(color: Color(0xFF704369), count: 1);
       case CalendarKind.sport:
         final count = data.workoutsFor(date).length;
         return count == 0

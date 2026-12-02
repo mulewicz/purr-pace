@@ -28,7 +28,15 @@ List<FocusCountry> _createEmptyFocusWorld() => createFocusFloraWorld()
 class FocusProvider extends LifecycleChangeNotifier {
   static const sessionLength = Duration(minutes: 25);
 
+  static const minSessionMinutes = 5;
+  static const maxSessionMinutes = 120;
+  static const sessionStepMinutes = 5;
+
+  Duration _plannedDuration = sessionLength;
   Duration _remaining = sessionLength;
+  bool _sessionStarted = false;
+  DateTime? _leftAt;
+  static const returnGrace = Duration(seconds: 5);
   Timer? _ticker;
   DateTime? _deadline;
   final DateTime Function() _now;
@@ -132,7 +140,48 @@ class FocusProvider extends LifecycleChangeNotifier {
   }
 
   Duration get remaining => _remaining;
+  Duration get plannedDuration => _plannedDuration;
+  bool get canAdjustDuration =>
+      !_sessionStarted && !_isRestoring && !_restoreFailed;
+
+  void adjustDuration({required bool increase}) {
+    if (isDisposed || !canAdjustDuration) return;
+    final step = increase ? sessionStepMinutes : -sessionStepMinutes;
+    final minutes = (_plannedDuration.inMinutes + step)
+        .clamp(minSessionMinutes, maxSessionMinutes)
+        .toInt();
+    final duration = Duration(minutes: minutes);
+    if (duration == _plannedDuration) return;
+    _plannedDuration = duration;
+    _remaining = duration;
+    notifyListeners();
+  }
+
   bool get isRunning => _isRunning;
+  bool get hasActiveSession => _sessionStarted;
+
+  bool leaveFocus() {
+    if (!_sessionStarted || _leftAt != null) return false;
+    _updateRemaining();
+    if (_remaining == Duration.zero) {
+      finish();
+      return false;
+    }
+    _leftAt = _now();
+    return true;
+  }
+
+  Duration? returnToFocus() {
+    final leftAt = _leftAt;
+    if (leftAt == null) return null;
+    final now = _now();
+    if (now.difference(leftAt) >= returnGrace) return finish();
+    _leftAt = null;
+    if (_isRunning) _deadline = now.add(_remaining);
+    notifyListeners();
+    return null;
+  }
+
   int get todayFocusMinutes {
     _refreshStatistics();
     return _todayFocusMinutes;
@@ -152,7 +201,7 @@ class FocusProvider extends LifecycleChangeNotifier {
   int get weeklyTotalMinutes =>
       weeklyMinutes.fold(0, (sum, minutes) => sum + minutes);
   int get bestDayMinutes => weeklyMinutes.reduce((a, b) => a > b ? a : b);
-  int get completedMinutes => (sessionLength - _remaining).inMinutes;
+  int get completedMinutes => (_plannedDuration - _remaining).inMinutes;
 
   List<FocusCountry> get countries => List.unmodifiable(_countries);
   List<FocusPlant> get allPlants => List.unmodifiable([
@@ -264,10 +313,12 @@ class FocusProvider extends LifecycleChangeNotifier {
       return;
     }
     if (_isRunning || isDisposed) return;
+    _sessionStarted = true;
     _isRunning = true;
     _deadline = _now().add(_remaining);
     unawaited(NativeDeviceChannel.haptic('light'));
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_leftAt != null) return;
       _updateRemaining();
       if (_remaining == Duration.zero) {
         finish();
@@ -280,7 +331,7 @@ class FocusProvider extends LifecycleChangeNotifier {
 
   void _updateRemaining() {
     final deadline = _deadline;
-    if (!_isRunning || deadline == null) return;
+    if (!_isRunning || deadline == null || _leftAt != null) return;
     final remaining = deadline.difference(_now());
     _remaining = remaining < Duration.zero ? Duration.zero : remaining;
   }
@@ -300,21 +351,25 @@ class FocusProvider extends LifecycleChangeNotifier {
     notifyListeners();
   }
 
-  void finish() {
-    if (isDisposed) return;
-    if (_isRestoring || _restoreFailed) {
-      _pendingActions.add(() => finish());
-      return;
+  Duration? finish() {
+    if (isDisposed || !_sessionStarted) return null;
+    _updateRemaining();
+    final completed = _leftAt == null && _remaining == Duration.zero;
+    final elapsed = _plannedDuration - _remaining;
+    _leftAt = null;
+    _deadline = null;
+    _ticker?.cancel();
+    _ticker = null;
+    _isRunning = false;
+    _remaining = _plannedDuration;
+    _sessionStarted = false;
+    if (completed) {
+      addCompletedFocusSession(_plannedDuration.inMinutes);
+      unawaited(NativeDeviceChannel.haptic('success'));
+      return null;
     }
-    pause();
-    final elapsed = sessionLength - _remaining;
-    if (elapsed.inSeconds >= 60) {
-      final minutes = elapsed.inMinutes;
-      addCompletedFocusSession(minutes);
-    }
-    _remaining = sessionLength;
-    unawaited(NativeDeviceChannel.haptic('success'));
     notifyListeners();
+    return elapsed;
   }
 
   void addCompletedFocusSession(int minutes) {

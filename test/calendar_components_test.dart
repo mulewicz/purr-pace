@@ -6,7 +6,6 @@ import 'package:health_tracker_ui/providers/health_provider.dart';
 import 'package:health_tracker_ui/screens/calendar_screen.dart';
 import 'package:health_tracker_ui/widgets/calendar/calendar_month_grid.dart';
 import 'package:health_tracker_ui/widgets/calendar/calendar_presentation.dart';
-import 'package:health_tracker_ui/widgets/calendar/cycle_summary_card.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -100,29 +99,6 @@ void main() {
     await tester.tap(find.byTooltip('Previous month'));
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('cycle card preserves both edit and log actions', (tester) async {
-    var edits = 0, logs = 0;
-    await tester.binding.setSurfaceSize(const Size(430, 932));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-            body: CycleSummaryCard(
-      cycleDay: 12,
-      daysUntilNext: 16,
-      expectedDate: DateTime(2026, 11, 22),
-      cycleLength: 28,
-      periodLength: 5,
-      onLog: () => logs++,
-      onCycleStart: () => edits++,
-    ))));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Edit cycle'));
-    await tester.tap(find.text('Log today'));
-    expect([edits, logs], [1, 1]);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

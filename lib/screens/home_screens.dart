@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/health_provider.dart';
+import '../providers/notification_inbox.dart';
 import '../providers/calendar_data_provider.dart';
 import '../main.dart';
 import '../theme.dart';
@@ -76,6 +77,13 @@ class HomeScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleLarge),
                   ],
                 )),
+                Image.asset(
+                  'assets/placeholders/cat_home.png',
+                  width: 62,
+                  height: 46,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                ),
                 IconButton(
                   onPressed: () => showAddToTodaySheet(context),
                   icon: const Icon(Icons.add_rounded),
@@ -85,13 +93,7 @@ class HomeScreen extends StatelessWidget {
                       Navigator.pushNamed(context, AppRoutes.settings),
                   icon: const Icon(Icons.tune_rounded),
                 ),
-                IconButton(
-                  tooltip: 'Notifications',
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('No notifications available.'))),
-                  icon: const Icon(Icons.notifications_none_rounded),
-                ),
+                const _NotificationBell(),
               ],
             ),
             const SizedBox(height: 24),
@@ -304,9 +306,6 @@ class HomeScreen extends StatelessWidget {
                           child: Text('bpm',
                               style: TextStyle(color: AppColors.muted)),
                         ),
-                        const SizedBox(width: 18),
-                        Expanded(
-                            child: PulseLine(height: 55, play: hasBeenVisible)),
                       ],
                     ),
                   ],
@@ -409,6 +408,154 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell();
+
+  @override
+  Widget build(BuildContext context) {
+    final unread =
+        context.select((NotificationInbox? inbox) => inbox?.hasUnread ?? false);
+    return IconButton(
+      tooltip: unread ? 'Notifications (unread)' : 'Notifications',
+      onPressed: () => Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const _NotificationsScreen()),
+      ),
+      icon: Badge(
+        isLabelVisible: unread,
+        backgroundColor: AppColors.deepRed,
+        child: const Icon(Icons.notifications_none_rounded),
+      ),
+    );
+  }
+}
+
+class _NotificationsScreen extends StatelessWidget {
+  const _NotificationsScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final inbox = context.watch<NotificationInbox?>();
+    final entries = inbox?.entries ?? const <InboxEntry>[];
+    final labels = MaterialLocalizations.of(context);
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: IconButton(
+                      tooltip:
+                          MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 86),
+                        padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: const Color(0xFFEDEBF0)),
+                          borderRadius: BorderRadius.circular(26),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Notifications',
+                              style: TextStyle(
+                                color: AppColors.ink,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            if (inbox != null && inbox.hasUnread)
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: TextButton(
+                                  onPressed: () => inbox.markRead(
+                                      entries.map((entry) => entry.id)),
+                                  child: const Text('Mark all as read'),
+                                ),
+                              ),
+                            if (entries.isEmpty)
+                              const Text(
+                                'No notifications yet.',
+                                style: TextStyle(color: Color(0xFF645F6A)),
+                              ),
+                            for (final entry in entries)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                onTap: () => inbox?.markRead([entry.id]),
+                                leading: CircleAvatar(
+                                  backgroundColor:
+                                      AppColors.purple.withValues(alpha: .14),
+                                  child: Icon(
+                                      switch (entry.kind) {
+                                        InboxKind.water =>
+                                          Icons.water_drop_outlined,
+                                        InboxKind.focus => Icons.timer_outlined,
+                                        InboxKind.workout =>
+                                          Icons.directions_run_rounded,
+                                        InboxKind.event => Icons.event_outlined,
+                                      },
+                                      color: AppColors.ink,
+                                      size: 20),
+                                ),
+                                title: Text(entry.title,
+                                    style: const TextStyle(
+                                      color: AppColors.ink,
+                                      fontWeight: FontWeight.w600,
+                                    )),
+                                subtitle: Text(
+                                  '${entry.body} · ${labels.formatShortDate(entry.time)}',
+                                  style:
+                                      const TextStyle(color: Color(0xFF645F6A)),
+                                ),
+                                trailing: inbox?.isUnread(entry.id) == true
+                                    ? const Icon(Icons.circle,
+                                        size: 8, color: AppColors.deepRed)
+                                    : null,
+                              ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        top: 0,
+                        child: Image.asset(
+                          'assets/placeholders/notifications_cat.png',
+                          width: 240,
+                          height: 120,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

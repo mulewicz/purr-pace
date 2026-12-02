@@ -6,11 +6,10 @@ import '../widgets/calendar/calendar_actions.dart';
 import '../widgets/calendar/calendar_day_content.dart';
 import '../widgets/calendar/calendar_weather_cards.dart';
 import '../widgets/calendar/calendar_sheet.dart';
-import '../widgets/calendar/period_log_form.dart';
 import '../widgets/calendar/calendar_header.dart';
 import '../widgets/calendar/calendar_month_grid.dart';
 import '../widgets/calendar/calendar_presentation.dart';
-import '../widgets/calendar/cycle_summary_card.dart';
+import '../widgets/calendar/period_tracker_cards.dart';
 import '../providers/calendar_data_provider.dart';
 import '../providers/calendar_settings_provider.dart';
 import '../providers/profile_provider.dart';
@@ -137,12 +136,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       ),
                     ),
                   ),
+                  if (settings.selected == CalendarKind.period) ...[
+                    const SizedBox(height: 10),
+                    const PeriodCalendarLegend(),
+                  ],
                   const SizedBox(height: 22),
                   CalendarSelectedDateHeader(
                       date: _selectedDate, kind: settings.selected),
                   const SizedBox(height: 12),
                   CalendarDayContent(
                       kind: settings.selected, date: _selectedDate),
+                  if (settings.selected == CalendarKind.period) ...[
+                    const SizedBox(height: 18),
+                    PeriodPatternsCard(history: data.periodHistory),
+                  ],
                 ],
               ),
             ),
@@ -251,28 +258,7 @@ class _ModeOverview extends StatelessWidget {
           onAction: onAdd,
         );
       case CalendarKind.period:
-        final today = DateTime.now();
-        final cycleDay = data.cycleDayFor(today);
-        final untilNext = data.cycleLength - cycleDay;
-        return CycleSummaryCard(
-          cycleDay: cycleDay,
-          daysUntilNext: untilNext < 0 ? 0 : untilNext,
-          expectedDate: data.expectedPeriodDate,
-          cycleLength: data.cycleLength,
-          periodLength: data.periodLength,
-          onLog: () => showCalendarPeriodLogForm(context, today),
-          onCycleStart: () async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: data.cycleStart,
-              firstDate: DateTime(2020),
-              lastDate: DateTime.now(),
-            );
-            if (picked != null && context.mounted) {
-              await runStorageAction(context, () => data.setCycleStart(picked));
-            }
-          },
-        );
+        return PeriodTodayCard(data: data);
       case CalendarKind.sport:
         final workouts = data.workoutsFor(date);
         return _ModeActionCard(

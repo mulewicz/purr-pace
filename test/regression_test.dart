@@ -349,6 +349,33 @@ void main() {
     expect(focus.remaining, FocusProvider.sessionLength);
   });
 
+  testWidgets('focus only credits full sessions and allows a short return',
+      (tester) async {
+    var now = DateTime(2026, 10, 29, 12);
+    final focus = FocusProvider(now: () => now);
+    addTearDown(focus.dispose);
+    await tester.pump();
+    await focus.ready;
+    focus.start();
+    now = now.add(const Duration(minutes: 2));
+    expect(focus.leaveFocus(), isTrue);
+    now = now.add(const Duration(seconds: 4));
+    expect(focus.returnToFocus(), isNull);
+    expect(focus.remaining, const Duration(minutes: 23));
+    expect(focus.leaveFocus(), isTrue);
+    now = now.add(const Duration(seconds: 5));
+    expect(focus.returnToFocus(), const Duration(minutes: 2));
+    expect(focus.sessionsCompleted, 0);
+    focus.start();
+    now = now.add(const Duration(minutes: 10));
+    expect(focus.finish(), const Duration(minutes: 10));
+    expect(focus.sessionsCompleted, 0);
+    focus.start();
+    now = now.add(FocusProvider.sessionLength);
+    await tester.pump(const Duration(seconds: 1));
+    expect(focus.sessionsCompleted, 1);
+  });
+
   test('focus statistics roll over at midnight and after seven days', () async {
     var now = DateTime(2026, 10, 29, 12);
     final focus = FocusProvider(now: () => now);

@@ -73,7 +73,7 @@ class CalendarDayContent extends StatelessWidget {
         return CalendarPeriodDayCard(
             date: date,
             log: data.periodLogFor(date),
-            predicted: data.isPredictedPeriodDay(date));
+            predicted: data.isForecastPeriodDay(date));
       case CalendarKind.sport:
         return CalendarSportDayContent(
             date: date, workouts: data.workoutsFor(date));

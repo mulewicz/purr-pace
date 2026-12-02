@@ -79,8 +79,8 @@ class _PersonalDataFormState extends State<_PersonalDataForm> {
                         _SheetNumberField(controller: height, label: 'Height')),
                 const SizedBox(width: 10),
                 Expanded(
-                    child:
-                        _SheetNumberField(controller: weight, label: 'Weight')),
+                  child: _SheetNumberField(controller: weight, label: 'Weight'),
+                ),
               ],
             ),
             const SizedBox(height: 20),

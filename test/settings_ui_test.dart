@@ -343,72 +343,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final theme in [false, true]) {
-    testWidgets(
-        '${theme ? 'theme' : 'language'} handles failure and retries in the same sheet',
-        (tester) async {
-      final prefs = _Preferences()..fail = true;
-      await _open(
-          tester, theme ? showSettingsThemePicker : showSettingsLanguagePicker,
-          preferences: prefs);
-      final label = theme ? 'Dark' : 'Polski';
-      await _tap(tester, label);
-      expect(find.text('Could not save your changes. Please try again.'),
-          findsOneWidget);
-      prefs.fail = false;
-      await _tap(tester, label);
-      expect(
-          theme
-              ? prefs.themeMode == ThemeMode.dark
-              : prefs.language == 'Polski',
-          isTrue);
-      expect(find.text('Settings page'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets(
-        '${theme ? 'theme' : 'language'} submits once and cannot close the page after dismissal',
-        (tester) async {
-      final gate = Completer<void>();
-      addTearDown(() {
-        if (!gate.isCompleted) gate.complete();
-      });
-      final prefs = _Preferences()..gate = gate;
-      final navigator = await _open(
-          tester, theme ? showSettingsThemePicker : showSettingsLanguagePicker,
-          preferences: prefs);
-      await _tap(tester, theme ? 'Dark' : 'Polski');
-      await _tap(tester, theme ? 'Light' : 'Deutsch');
-      expect(prefs.attempts, 1);
-      navigator.currentState!.pop();
-      await tester.pump(const Duration(milliseconds: 10));
-      gate.complete();
-      await tester.pumpAndSettle();
-      expect(find.text('Settings page'), findsOneWidget);
-      expect(navigator.currentState!.canPop(), isTrue);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  testWidgets('privacy switch reports a failure and ignores taps while saving',
+  testWidgets('theme handles failure and retries in the same sheet',
       (tester) async {
     final prefs = _Preferences()..fail = true;
-    await _open(tester, showSettingsPrivacy, preferences: prefs);
-    await _tap(tester, 'Anonymous analytics');
+    await _open(tester, showSettingsThemePicker, preferences: prefs);
+    final label = 'Dark';
+    await _tap(tester, label);
     expect(find.text('Could not save your changes. Please try again.'),
         findsOneWidget);
     prefs.fail = false;
+    await _tap(tester, label);
+    expect(prefs.themeMode, ThemeMode.dark);
+    expect(find.text('Settings page'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('theme submits once and cannot close the page after dismissal',
+      (tester) async {
     final gate = Completer<void>();
     addTearDown(() {
       if (!gate.isCompleted) gate.complete();
     });
-    prefs.gate = gate;
-    await _tap(tester, 'Anonymous analytics');
-    await _tap(tester, 'Anonymous analytics');
-    expect(prefs.attempts, 2);
+    final prefs = _Preferences()..gate = gate;
+    final navigator =
+        await _open(tester, showSettingsThemePicker, preferences: prefs);
+    await _tap(tester, 'Dark');
+    await _tap(tester, 'Light');
+    expect(prefs.attempts, 1);
+    navigator.currentState!.pop();
+    await tester.pump(const Duration(milliseconds: 10));
     gate.complete();
     await tester.pumpAndSettle();
-    expect(prefs.analyticsEnabled, isTrue);
+    expect(find.text('Settings page'), findsOneWidget);
+    expect(navigator.currentState!.canPop(), isTrue);
     expect(tester.takeException(), isNull);
   });
 

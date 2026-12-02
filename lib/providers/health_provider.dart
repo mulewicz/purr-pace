@@ -87,15 +87,32 @@ class HealthProvider extends LifecycleChangeNotifier {
       AccountLocalStore? store,
       LocalHealthRepository? repository,
       StepHistoryReader? stepHistoryReader,
-      DateTime Function()? now})
+      DateTime Function()? now,
+      List<HealthDataPoint>? samplePoints})
       : _health = health ?? Health(),
         _store = store ?? AccountLocalStore.guest(),
-        _now = now ?? DateTime.now {
+        _now = now ?? DateTime.now,
+        _isVisualisation = samplePoints != null {
     _repository = repository ?? LocalHealthRepository(store: _store);
     _stepHistoryReader =
         stepHistoryReader ?? AppleHealthStepHistoryReader(health: _health);
     _day = _now().toLocal();
     ready = _loadLocalState();
+    if (samplePoints != null) {
+      ready = ready.then((_) {
+        if (isDisposed) return;
+        _importedAppleHealth = samplePoints;
+        _lastAppleHealthImport = _now();
+        _applyAppleHealthImport();
+        _data = _data.copyWith(temperature: 36.6);
+        addWater(.25);
+        addWater(.5);
+        addWater(.5);
+        _isRestoringAppleHealth = false;
+        notifyListeners();
+      });
+      return;
+    }
     unawaited(ready
         .then((_) =>
             kIsWeb ? _restoreWebHealth() : _restoreAppleHealthConnection())
@@ -108,6 +125,7 @@ class HealthProvider extends LifecycleChangeNotifier {
     }));
   }
 
+  final bool _isVisualisation;
   final Health _health;
   late final StepHistoryReader _stepHistoryReader;
   Map<DateTime, int> _stepCounts = {};
@@ -115,7 +133,9 @@ class HealthProvider extends LifecycleChangeNotifier {
   String? _stepHistoryError;
   String? get stepHistoryError => _stepHistoryError;
   bool get supportsAppleHealth =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+      !_isVisualisation &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.iOS;
   List<DateTime> get stepHistoryDates {
     refreshDay(notify: false);
     return recentMetricDates(_now().toLocal());
@@ -367,6 +387,96 @@ class HealthProvider extends LifecycleChangeNotifier {
   List<AppleHealthWorkout> get appleHealthWorkouts =>
       List.unmodifiable(_appleHealthWorkouts);
 
+  List<HealthDataPoint> _nativeWorkoutSamples = const [];
+  List<HealthDataPoint> _nativeStepSamples = const [];
+
+  List<HealthDataPoint> get _importSamples =>
+      _healthSyncPoints.isEmpty ? _importedAppleHealth : _healthSyncPoints;
+
+  List<int?> get hourlySteps {
+    final today = _now().toLocal();
+    final source =
+        _nativeStepSamples.isEmpty ? _importSamples : _nativeStepSamples;
+    final samples = source
+        .where((point) =>
+            point.type == HealthDataType.STEPS &&
+            !point.uuid.startsWith('healthkit:aggregate:'))
+        .toList();
+    return List.generate(
+        24,
+        (hour) => importedActivityTotalForInterval(
+              samples,
+              DateTime(today.year, today.month, today.day, hour),
+              DateTime(today.year, today.month, today.day, hour + 1),
+            )?.round());
+  }
+
+  ({int? current, int? previousAverage}) get sleepingHeartRate {
+    int? average(SleepSummary sleep) {
+      final bedtime = sleep.bedtime;
+      final wakeTime = sleep.wakeTime;
+      if (bedtime == null || wakeTime == null) return null;
+      return workoutMeasurements(bedtime, wakeTime).averageBpm;
+    }
+
+    final previous = _weeklySleep
+        .where((night) => !sameHealthDay(night.day, _day))
+        .map((night) => average(night.summary))
+        .whereType<int>()
+        .toList();
+    return (
+      current: average(_sleepSummary),
+      previousAverage: previous.isEmpty
+          ? null
+          : (previous.reduce((a, b) => a + b) / previous.length).round(),
+    );
+  }
+
+  ({int? calories, int? averageBpm}) workoutMeasurements(
+      DateTime start, DateTime end) {
+    final source = kIsWeb
+        ? (_healthSyncPoints.isEmpty ? _importedAppleHealth : _healthSyncPoints)
+        : (_nativeWorkoutSamples.isEmpty
+            ? _importedAppleHealth
+            : _nativeWorkoutSamples);
+    final samples = source.where((point) =>
+        !point.uuid.startsWith('healthkit:aggregate:') &&
+        !point.dateFrom.isBefore(start) &&
+        !point.dateTo.isAfter(end));
+    final pulse = samples
+        .where((point) => point.type == HealthDataType.HEART_RATE)
+        .map(_numericValue)
+        .where((value) => value > 0)
+        .toList();
+    final energy = samples
+        .where((point) => point.type == HealthDataType.ACTIVE_ENERGY_BURNED)
+        .toList();
+    final workout = _appleHealthWorkouts
+        .where((item) =>
+            item.startedAt.difference(start).inSeconds.abs() <= 60 &&
+            item.startedAt.add(item.duration).difference(end).inSeconds.abs() <=
+                60 &&
+            item.calories > 0)
+        .firstOrNull;
+    final firstDay = DateTime(start.year, start.month, start.day);
+    final lastDay = DateTime(end.year, end.month, end.day);
+    final calories = workout?.calories ??
+        (energy.isEmpty
+            ? null
+            : [
+                for (var day = firstDay;
+                    !day.isAfter(lastDay);
+                    day = DateTime(day.year, day.month, day.day + 1))
+                  importedActivityTotal(energy, day) ?? 0,
+              ].fold<double>(0, (a, b) => a + b).round());
+    return (
+      calories: calories,
+      averageBpm: pulse.isEmpty
+          ? null
+          : (pulse.reduce((a, b) => a + b) / pulse.length).round(),
+    );
+  }
+
   SleepSummary _sleepSummary = const SleepSummary();
   SleepSummary get sleepSummary => _sleepSummary;
 
@@ -399,6 +509,7 @@ class HealthProvider extends LifecycleChangeNotifier {
     HealthDataType.HEART_RATE,
     HealthDataType.RESTING_HEART_RATE,
     HealthDataType.ACTIVE_ENERGY_BURNED,
+    HealthDataType.EXERCISE_TIME,
     HealthDataType.DISTANCE_WALKING_RUNNING,
     HealthDataType.FLIGHTS_CLIMBED,
     HealthDataType.BODY_TEMPERATURE,
@@ -500,6 +611,7 @@ class HealthProvider extends LifecycleChangeNotifier {
       endTime: now,
       preferredUnits: const {
         HealthDataType.ACTIVE_ENERGY_BURNED: HealthDataUnit.KILOCALORIE,
+        HealthDataType.EXERCISE_TIME: HealthDataUnit.MINUTE,
         HealthDataType.DISTANCE_WALKING_RUNNING: HealthDataUnit.METER,
         HealthDataType.BODY_TEMPERATURE: HealthDataUnit.DEGREE_CELSIUS,
       },
@@ -568,6 +680,8 @@ class HealthProvider extends LifecycleChangeNotifier {
     _data = _data.copyWith(
       steps: todaySteps ?? (_hasStepMeasurementToday ? _data.steps : 0),
       calories: _sum(daily, HealthDataType.ACTIVE_ENERGY_BURNED).round(),
+      activeMinutes: _sum(daily, HealthDataType.EXERCISE_TIME).round() +
+          _manualWorkoutMinutes,
       distanceKm: _sum(daily, HealthDataType.DISTANCE_WALKING_RUNNING) / 1000,
       floors: _sum(daily, HealthDataType.FLIGHTS_CLIMBED).round(),
       heartRate: _currentHeartRate ?? 0,
@@ -577,6 +691,9 @@ class HealthProvider extends LifecycleChangeNotifier {
     _sleepStages = _buildSleepStages(sleep);
     _weeklySleep = _buildWeeklySleep(weeklySleepPoints, dayStart);
     _appleHealthWorkouts = _buildWorkouts(workouts);
+    _nativeWorkoutSamples = [...weeklyEnergy, ...weeklyHeartRate];
+    _nativeStepSamples =
+        daily.where((point) => point.type == HealthDataType.STEPS).toList();
     _weeklyCalories = List.generate(7, (index) {
       final date =
           DateTime(weekStart.year, weekStart.month, weekStart.day + index);
@@ -674,7 +791,7 @@ class HealthProvider extends LifecycleChangeNotifier {
   DateTime? _lastAppleHealthImport;
   DateTime? get lastAppleHealthImport => _lastAppleHealthImport;
   bool get canImportAppleHealth =>
-      kIsWeb && !_isRestoringAppleHealth && !_isSyncing;
+      !_isVisualisation && kIsWeb && !_isRestoringAppleHealth && !_isSyncing;
 
   Future<void> importAppleHealthFile(Uint8List bytes) async {
     if (!canImportAppleHealth || isDisposed) return;
@@ -720,8 +837,9 @@ class HealthProvider extends LifecycleChangeNotifier {
 
   Future<String> createHealthySyncToken() async {
     final userId = _store.userId;
-    if (userId == null)
+    if (userId == null) {
       throw StateError('Sign in before connecting HealthySync.');
+    }
     final response = await healthSyncRequest('PUT', userId);
     if (!isDisposed) {
       _healthySyncRevision++;

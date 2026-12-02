@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../session/visualisation.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -103,6 +104,20 @@ class _AuthScreenState extends State<AuthScreen> {
                     const Text(
                       'Your health, clearly organised.',
                       style: TextStyle(color: Color(0xFF686B73), fontSize: 14),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).push<void>(
+                                MaterialPageRoute<void>(
+                                  builder: (context) => Visualisation(
+                                    onExit: () => Navigator.of(context).pop(),
+                                  ),
+                                ),
+                              ),
+                      icon: const Icon(Icons.visibility_outlined),
+                      label: const Text('Visualisation'),
                     ),
                     const SizedBox(height: 24),
                     Container(

@@ -1,20 +1,18 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
 import '../main.dart';
+import '../models/workout_tracking.dart';
+import '../widgets/workout_tracking_details.dart';
 import '../providers/calendar_data_provider.dart';
+import '../providers/calendar_settings_provider.dart';
 import '../providers/health_provider.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-
-class WorkoutResult {
-  const WorkoutResult({required this.duration});
-
-  final Duration duration;
-}
 
 class WorkoutSummaryCarouselCard extends StatelessWidget {
   const WorkoutSummaryCarouselCard({super.key});
@@ -284,121 +282,163 @@ class _WorkoutSummaryMetric extends StatelessWidget {
       ]);
 }
 
-class WorkoutStartScreen extends StatelessWidget {
+enum _Sport {
+  running('Running', Icons.directions_run_rounded),
+  cycling('Cycling', Icons.directions_bike_outlined),
+  walking('Walking', Icons.directions_walk_rounded),
+  gym('Gym', Icons.fitness_center_rounded);
+
+  const _Sport(this.label, this.icon);
+  final String label;
+  final IconData icon;
+  bool get outdoors => this != gym;
+}
+
+class _WorkoutPlan {
+  const _WorkoutPlan(this.sport, {this.minutes, this.km, this.position});
+  final _Sport sport;
+  final int? minutes;
+  final double? km;
+  final Position? position;
+}
+
+const _gpsSettings = LocationSettings(accuracy: LocationAccuracy.best);
+
+Future<void> _allowLocation() async {
+  var permission = await Geolocator.checkPermission();
+  if (permission == LocationPermission.denied) {
+    permission = await Geolocator.requestPermission();
+  }
+  if (permission == LocationPermission.denied ||
+      permission == LocationPermission.deniedForever) {
+    throw StateError('Location access unavailable');
+  }
+}
+
+class WorkoutStartScreen extends StatefulWidget {
   const WorkoutStartScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return AppPage(
-      backgroundColor: Colors.white,
-      bottomNavigationBar: HealthBottomNav(
-        selectedIndex: 1,
-        centerIcon: Icons.close_rounded,
-        onHome: () => Navigator.pushNamedAndRemoveUntil(
-            context, AppRoutes.home, (route) => false),
-        onProfile: () => Navigator.pushNamed(context, AppRoutes.profile),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(26, 26, 26, 8),
-        child: Column(
+  State<WorkoutStartScreen> createState() => _WorkoutStartScreenState();
+}
+
+class _WorkoutStartScreenState extends State<WorkoutStartScreen> {
+  _Sport _sport = _Sport.running;
+  String _goal = 'No goal';
+  String _gpsStatus = 'Location permission is needed for GPS tracking.';
+  bool _checking = false;
+  Position? _position;
+
+  Future<void> _checkGps() async {
+    setState(() {
+      _checking = true;
+      _gpsStatus = 'Looking for GPS…';
+    });
+    try {
+      await _allowLocation();
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.best,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _position = position;
+        _gpsStatus = position.accuracy <= 40
+            ? 'GPS ready'
+            : 'Weak GPS signal · move to an open area';
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _gpsStatus = 'GPS unavailable · you can still start');
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AppPage(
+        backgroundColor: Colors.white,
+        child: ListView(
+          padding: const EdgeInsets.all(22),
           children: [
-            Row(
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: BackButton(color: AppColors.ink),
+            ),
+            const Text('Workout', style: _workoutHeading),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                const Spacer(),
-                const TinyHandle(dark: false),
-                const Spacer(),
-                IconButton(
-                  onPressed: () {},
-                  icon:
-                      const Icon(Icons.tune_rounded, color: Color(0xFF57545D)),
-                ),
+                for (final sport in _Sport.values)
+                  ChoiceChip(
+                    avatar: Icon(sport.icon, size: 18),
+                    label: Text(sport.label),
+                    selected: _sport == sport,
+                    onSelected: (_) => setState(() {
+                      _sport = sport;
+                      if (!sport.outdoors && _goal == '5 km') _goal = 'No goal';
+                    }),
+                  ),
               ],
             ),
-            const SizedBox(height: 54),
-            Text(
-              'Swipe up to start',
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineSmall
-                  ?.copyWith(color: AppColors.ink),
-            ),
-            const Spacer(),
-            Container(
-              width: 76,
-              height: 260,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF6F5F7),
-                borderRadius: BorderRadius.circular(38),
-              ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 22),
-                  const Icon(Icons.directions_run_rounded,
-                      color: Color(0xFF96919A)),
-                  const Spacer(),
-                  const Icon(Icons.keyboard_arrow_up_rounded,
-                      color: Color(0xFFEDEBF0)),
-                  const Icon(Icons.keyboard_arrow_up_rounded,
-                      color: Color(0xFF96919A)),
-                  const Icon(Icons.keyboard_arrow_up_rounded,
-                      color: Color(0xFF716D77)),
-                  const Spacer(),
-                  InkWell(
-                    onTap: () => Navigator.pushReplacementNamed(
-                        context, AppRoutes.workoutActive),
-                    customBorder: const CircleBorder(),
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                          color: AppColors.yellow, shape: BoxShape.circle),
-                      child: const Text('Start',
-                          style: TextStyle(
-                              color: AppColors.ink,
-                              fontWeight: FontWeight.w500)),
-                    ),
+            const SizedBox(height: 20),
+            const Text('Goal', style: TextStyle(color: AppColors.ink)),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final goal in [
+                  'No goal',
+                  '30 min',
+                  if (_sport.outdoors) '5 km'
+                ])
+                  ChoiceChip(
+                    label: Text(goal),
+                    selected: _goal == goal,
+                    onSelected: (_) => setState(() => _goal = goal),
                   ),
-                  const SizedBox(height: 6),
-                ],
-              ),
+              ],
             ),
-            const SizedBox(height: 34),
-            const Text('0',
-                style: TextStyle(
-                    color: AppColors.ink, fontSize: 42, letterSpacing: -2)),
-            const Text('km',
-                style: TextStyle(color: Color(0xFF716D77), fontSize: 12)),
-            const Spacer(),
-            Container(
-              height: 58,
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF6F5F7),
-                borderRadius: BorderRadius.circular(30),
+            if (_sport.outdoors)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(_gpsStatus,
+                    style: const TextStyle(color: AppColors.ink)),
+                trailing: TextButton(
+                  onPressed: _checking ? null : _checkGps,
+                  child: const Text('Check GPS'),
+                ),
               ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.directions_run_rounded, color: AppColors.ink),
-                  SizedBox(width: 22),
-                  Icon(Icons.directions_bike_outlined,
-                      color: Color(0xFF716D77)),
-                  SizedBox(width: 18),
-                  VerticalDivider(
-                      color: Color(0xFFEDEBF0), indent: 15, endIndent: 15),
-                  SizedBox(width: 18),
-                  Icon(Icons.add_rounded, color: Color(0xFF716D77)),
-                ],
-              ),
+            _WorkoutCat(_sport.name, size: 145),
+            FilledButton(
+              onPressed: _checking
+                  ? null
+                  : () => Navigator.pushReplacementNamed(
+                        context,
+                        AppRoutes.workoutActive,
+                        arguments: _WorkoutPlan(
+                          _sport,
+                          minutes: _goal == '30 min' ? 30 : null,
+                          km: _goal == '5 km' ? 5 : null,
+                          position: _position,
+                        ),
+                      ),
+              child: const Text('Start workout'),
             ),
-            const SizedBox(height: 8),
           ],
         ),
-      ),
-    );
-  }
+      );
 }
+
+const _workoutHeading = TextStyle(
+  color: AppColors.ink,
+  fontSize: 30,
+  fontWeight: FontWeight.w700,
+);
 
 class WorkoutActiveScreen extends StatefulWidget {
   const WorkoutActiveScreen({super.key});
@@ -407,395 +447,572 @@ class WorkoutActiveScreen extends StatefulWidget {
   State<WorkoutActiveScreen> createState() => _WorkoutActiveScreenState();
 }
 
-class _WorkoutActiveScreenState extends State<WorkoutActiveScreen> {
-  Timer? _timer;
-  Duration _elapsed = Duration.zero;
-  final Stopwatch _stopwatch = Stopwatch();
-  bool _paused = false;
-  bool _locked = false;
+class _WorkoutActiveScreenState extends State<WorkoutActiveScreen>
+    with WidgetsBindingObserver {
+  final _active = Stopwatch()..start();
+  final _total = Stopwatch()..start();
+  final _startedAt = DateTime.now();
+  final _route = <WorkoutPoint>[];
+  final _splits = <int>[];
+  final _sets = <WorkoutSet>[];
+  late final Timer _ticker;
+  StreamSubscription<Position>? _gps;
+  _WorkoutPlan? _plan;
+  Position? _previous;
+  double _previousSeconds = 0;
+  double _meters = 0;
+  double _speed = 0;
+  Duration? _restUntil;
+  String _gpsStatus = 'Looking for GPS…';
   bool _saving = false;
+  bool _showRoute = false;
+  bool _locked = false;
+  bool _splitNotice = false;
+  Timer? _splitTimer;
 
   @override
   void initState() {
     super.initState();
-    _stopwatch.start();
-    _startTimer();
+    WidgetsBinding.instance.addObserver(this);
+    _ticker =
+        Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_plan != null) return;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    _plan = args is _WorkoutPlan ? args : const _WorkoutPlan(_Sport.running);
+    if (_plan!.sport.outdoors) {
+      final position = _plan!.position;
+      if (position != null &&
+          DateTime.now().difference(position.timestamp) <
+              const Duration(seconds: 10)) {
+        _onPosition(position);
+      }
+      unawaited(_trackLocation());
+    }
+  }
+
+  Future<void> _trackLocation() async {
+    try {
+      await _allowLocation();
+      if (!mounted) return;
+      _gps =
+          Geolocator.getPositionStream(locationSettings: _gpsSettings).listen(
+        _onPosition,
+        onError: (Object _) {
+          if (!mounted) return;
+          setState(() {
+            _previous = null;
+            _speed = 0;
+            _gpsStatus = 'GPS unavailable';
+          });
+        },
+      );
+    } catch (_) {
+      if (mounted) setState(() => _gpsStatus = 'GPS unavailable');
+    }
+  }
+
+  void _onPosition(Position point) {
+    if (!mounted || !_active.isRunning || _saving) return;
+    if (!point.accuracy.isFinite ||
+        point.accuracy > 40 ||
+        !point.latitude.isFinite ||
+        !point.longitude.isFinite) {
+      setState(() {
+        _gpsStatus = 'Weak GPS signal';
+        _previous = null;
+        _speed = 0;
+      });
+      return;
+    }
+    if (DateTime.now().difference(point.timestamp) >
+        const Duration(seconds: 15)) {
+      return;
+    }
+    final previous = _previous;
+    final seconds = _active.elapsedMilliseconds / 1000;
+    final segmentSeconds = previous == null
+        ? 0.0
+        : point.timestamp.difference(previous.timestamp).inMilliseconds / 1000;
+    if (previous != null && segmentSeconds <= 0) return;
+    final startsSegment = previous == null || segmentSeconds > 45;
+    final distance = startsSegment
+        ? 0.0
+        : Geolocator.distanceBetween(
+            previous.latitude,
+            previous.longitude,
+            point.latitude,
+            point.longitude,
+          );
+    final threshold = math.max(3, point.accuracy * .25);
+    if (!startsSegment &&
+        (distance < threshold || distance / segmentSeconds > 40)) {
+      if (_gpsStatus != 'GPS ready' || seconds - _previousSeconds > 8) {
+        setState(() {
+          _gpsStatus = 'GPS ready';
+          _speed = 0;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _gpsStatus = 'GPS ready';
+      final nextMeters = _meters + distance;
+      while (nextMeters >= (_splits.length + 1) * 1000) {
+        final splitAt = (_splits.length + 1) * 1000;
+        final fraction = (splitAt - _meters) / distance;
+        final splitTime =
+            _previousSeconds + (seconds - _previousSeconds) * fraction;
+        _splits.add(
+            math.max(1, splitTime.round() - _splits.fold(0, (a, b) => a + b)));
+        _splitNotice = true;
+        _splitTimer?.cancel();
+        _splitTimer = Timer(const Duration(seconds: 6), () {
+          if (mounted) setState(() => _splitNotice = false);
+        });
+      }
+      _speed = startsSegment ? 0 : distance / segmentSeconds * 3.6;
+      _meters = nextMeters;
+      _previous = point;
+      _previousSeconds = seconds;
+      _route.add((
+        lat: point.latitude,
+        lng: point.longitude,
+        startsSegment: startsSegment
+      ));
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _previous = null;
+      _speed = 0;
+    }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _stopwatch.stop();
+    WidgetsBinding.instance.removeObserver(this);
+    _ticker.cancel();
+    _splitTimer?.cancel();
+    unawaited(_gps?.cancel());
+    _active.stop();
+    _total.stop();
     super.dispose();
   }
 
-  void _startTimer() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && !_paused) {
-        setState(() => _elapsed = _stopwatch.elapsed);
-      }
+  Future<void> _addSet() async {
+    final set = await showDialog<WorkoutSet>(
+      context: context,
+      builder: (_) => _WorkoutSetDialog(previous: _sets.lastOrNull),
+    );
+    if (!mounted || set == null) return;
+    setState(() {
+      _sets.add(set);
+      _restUntil = _total.elapsed + const Duration(seconds: 60);
     });
   }
 
-  String get _time {
-    String twoDigits(int value) => value.toString().padLeft(2, '0');
-    return '${twoDigits(_elapsed.inHours)}:${twoDigits(_elapsed.inMinutes.remainder(60))}:${twoDigits(_elapsed.inSeconds.remainder(60))}';
-  }
-
-  Future<void> _finishWorkout() async {
+  Future<void> _save() async {
     if (_saving) return;
-    _elapsed = _stopwatch.elapsed;
-    if (_elapsed.inMinutes == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Complete at least one minute to save a workout.')),
-      );
-      return;
-    }
+    if (_active.elapsed.inSeconds == 0 && _sets.isEmpty) return;
+    final wasActive = _active.isRunning;
+    _active.stop();
+    _total.stop();
     setState(() => _saving = true);
-    _timer?.cancel();
-    _stopwatch.stop();
-    final durationMinutes = _elapsed.inMinutes;
+    final activeSeconds = _active.elapsed.inSeconds;
+    final health = context.read<HealthProvider>();
+    final calories = health
+        .workoutMeasurements(
+          _startedAt,
+          _startedAt.add(_total.elapsed),
+        )
+        .calories;
+    final workout = WorkoutCalendarEvent(
+      id: 'workout-${_startedAt.microsecondsSinceEpoch}',
+      date: _startedAt,
+      type: _plan!.sport.label,
+      durationMinutes: math.max(1, (activeSeconds / 60).ceil()),
+      distanceKm: _meters / 1000,
+      calories: calories ?? 0,
+      intensity: 'Not recorded',
+      notes: '',
+      tracking: WorkoutTracking(
+        startedAt: _startedAt,
+        activeSeconds: activeSeconds,
+        totalSeconds: _total.elapsed.inSeconds,
+        route: List.unmodifiable(_route),
+        splits: List.unmodifiable(_splits),
+        sets: List.unmodifiable(_sets),
+        goalKm: _plan!.km,
+        goalMinutes: _plan!.minutes,
+        hasGpsDistance: _meters > 0,
+      ),
+    );
     try {
-      await context.read<CalendarDataProvider>().addWorkout(
-            WorkoutCalendarEvent(
-              id: 'workout-${DateTime.now().microsecondsSinceEpoch}',
-              date: DateTime.now(),
-              type: 'Running',
-              durationMinutes: durationMinutes,
-              distanceKm: 0,
-              calories: 0,
-              intensity: 'Not recorded',
-              notes:
-                  'Duration recorded. Connect Apple Health to import route, heart rate and calories.',
-            ),
-          );
+      await context.read<CalendarDataProvider>().addWorkout(workout);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
-      if (!_paused) _stopwatch.start();
-      _startTimer();
+      _total.start();
+      if (wasActive) _active.start();
+      setState(() {
+        _saving = false;
+        _previous = null;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save the workout. Try again.')),
+        const SnackBar(content: Text('Could not save. Try again.')),
       );
       return;
     }
     if (!mounted) return;
-    final health = context.read<HealthProvider>();
-    health.updateActiveMinutes(health.data.activeMinutes + durationMinutes);
-    Navigator.pushReplacementNamed(
-      context,
-      AppRoutes.workoutComplete,
-      arguments: WorkoutResult(duration: _elapsed),
-    );
+    health.updateActiveMinutes(health.data.activeMinutes + activeSeconds ~/ 60);
+    Navigator.pushReplacementNamed(context, AppRoutes.workoutComplete,
+        arguments: workout);
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+    final plan = _plan!;
+    final seconds = _active.elapsed.inSeconds;
+    final rest = _restUntil;
+    final remaining =
+        rest == null ? 0 : math.max(0, (rest - _total.elapsed).inSeconds);
+    final cycling = plan.sport == _Sport.cycling;
+    final goalProgress = plan.km != null
+        ? _meters / (plan.km! * 1000)
+        : plan.minutes != null
+            ? seconds / (plan.minutes! * 60)
+            : null;
+    return PopScope(
+      canPop: false,
       child: AppPage(
         backgroundColor: Colors.white,
-        child: Stack(
-          children: [
-            IgnorePointer(
-              ignoring: _locked,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
-                child: Column(
+        child: Theme(
+          data: buildAppTheme(),
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
                   children: [
                     Row(
                       children: [
-                        IconButton(
-                          onPressed: () => Navigator.maybePop(context),
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                              color: AppColors.ink),
-                        ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                              color: _paused
-                                  ? const Color(0xFFEDEBF0)
-                                  : AppColors.green.withValues(alpha: .18),
-                              borderRadius: BorderRadius.circular(20)),
-                          child: Text(_paused ? 'PAUSED' : 'RUNNING',
-                              style: TextStyle(
-                                  color: _paused
-                                      ? const Color(0xFF57545D)
-                                      : const Color(0xFF246E54),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: .8)),
-                        ),
+                        Expanded(
+                            child:
+                                Text(plan.sport.label, style: _workoutHeading)),
+                        _WorkoutCat(
+                            _active.isRunning ? plan.sport.name : 'paused',
+                            size: 76),
                       ],
                     ),
-                    const SizedBox(height: 18),
-                    Text(_time,
-                        style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 43,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: -2)),
-                    const SizedBox(height: 3),
-                    const Text('Outdoor run',
-                        style:
-                            TextStyle(color: Color(0xFF645F6A), fontSize: 12)),
-                    const SizedBox(height: 20),
-                    Expanded(
-                      child: _WorkoutCatArtwork(_paused ? 'paused' : 'running'),
+                    Text(
+                      _active.isRunning
+                          ? plan.sport.outdoors
+                              ? _gpsStatus
+                              : 'In progress'
+                          : 'Paused',
+                      style: const TextStyle(color: AppColors.inkSoft),
                     ),
-                    const SizedBox(height: 19),
-                    const _LiveWorkoutStatus(),
-                    const SizedBox(height: 25),
-                    Row(
-                      children: [
+                    const SizedBox(height: 12),
+                    WorkoutMetric(
+                        label: 'Active time', value: workoutClock(seconds)),
+                    if (goalProgress != null) ...[
+                      const SizedBox(height: 14),
+                      Text(goalProgress >= 1
+                          ? 'Goal reached'
+                          : plan.km != null
+                              ? 'Goal · ${plan.km!.toStringAsFixed(0)} km'
+                              : 'Goal · ${plan.minutes} min'),
+                      LinearProgressIndicator(value: goalProgress.clamp(0, 1)),
+                    ],
+                    if (plan.sport.outdoors) ...[
+                      const SizedBox(height: 16),
+                      Row(children: [
                         Expanded(
-                          child: _WorkoutActionButton(
-                            label: _paused ? 'RESUME' : 'PAUSE',
-                            icon: _paused
-                                ? Icons.play_arrow_rounded
-                                : Icons.pause_rounded,
-                            tint: AppColors.yellow,
-                            onTap: _saving
-                                ? null
-                                : () => setState(() {
-                                      _paused = !_paused;
-                                      if (_paused) {
-                                        _stopwatch.stop();
-                                      } else {
-                                        _stopwatch.start();
-                                      }
-                                      _elapsed = _stopwatch.elapsed;
-                                    }),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
+                            child: WorkoutMetric(
+                                label: 'Distance',
+                                value: _meters > 0
+                                    ? '${(_meters / 1000).toStringAsFixed(2)} km'
+                                    : '—')),
                         Expanded(
-                          child: _WorkoutActionButton(
-                            label: _saving ? 'SAVING' : 'STOP',
-                            icon: Icons.stop_rounded,
-                            tint: AppColors.red,
-                            onTap: _saving ? null : _finishWorkout,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _WorkoutActionButton(
-                            label: 'LOCK',
-                            icon: Icons.lock_outline_rounded,
-                            tint: AppColors.cyan,
-                            onTap: () => setState(() => _locked = true),
-                          ),
-                        ),
-                      ],
-                    ),
+                            child: WorkoutMetric(
+                          label: cycling ? 'Current speed' : 'Current pace',
+                          value: workoutSpeed(
+                              seconds - _previousSeconds > 8 ? 0 : _speed,
+                              cycling: cycling),
+                        )),
+                      ]),
+                      WorkoutMetric(
+                        label: cycling ? 'Average speed' : 'Average pace',
+                        value: workoutSpeed(
+                            seconds == 0 ? 0 : _meters * 3.6 / seconds,
+                            cycling: cycling),
+                      ),
+                      if (_splitNotice)
+                        Text(
+                            'Kilometre ${_splits.length} · ${workoutClock(_splits.last)}',
+                            textAlign: TextAlign.center),
+                      TextButton.icon(
+                        onPressed: _locked
+                            ? null
+                            : () => setState(() => _showRoute = !_showRoute),
+                        icon: const Icon(Icons.route_outlined),
+                        label: Text(_showRoute ? 'Hide route' : 'Show route'),
+                      ),
+                      if (_showRoute) WorkoutRoutePreview(points: _route),
+                    ] else ...[
+                      const SizedBox(height: 14),
+                      if (remaining > 0)
+                        WorkoutMetric(
+                            label: 'Rest', value: workoutClock(remaining)),
+                      for (final set in _sets)
+                        ListTile(
+                            title: Text(set.name),
+                            trailing: Text('${set.reps} × ${set.kg} kg')),
+                      OutlinedButton.icon(
+                        onPressed: _locked || _saving || !_active.isRunning
+                            ? null
+                            : _addSet,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Log set'),
+                      ),
+                    ],
                   ],
                 ),
               ),
-            ),
-            if (_locked)
-              Positioned.fill(
-                child: Container(
-                  color: const Color(0xF5FFFFFF),
-                  child: Center(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.yellow,
-                          foregroundColor: AppColors.ink,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 22, vertical: 15)),
-                      onPressed: () => setState(() => _locked = false),
-                      icon: const Icon(Icons.lock_open_rounded),
-                      label: const Text('Tap to unlock'),
-                    ),
-                  ),
-                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+                child: _locked
+                    ? OutlinedButton.icon(
+                        onPressed: () => setState(() => _locked = false),
+                        icon: const Icon(Icons.lock_open_outlined),
+                        label: const Text('Unlock controls'),
+                      )
+                    : Wrap(
+                        spacing: 8,
+                        children: [
+                          OutlinedButton(
+                            onPressed: _saving
+                                ? null
+                                : () => setState(() {
+                                      _previous = null;
+                                      _speed = 0;
+                                      _active.isRunning
+                                          ? _active.stop()
+                                          : _active.start();
+                                    }),
+                            child: Text(_active.isRunning ? 'Pause' : 'Resume'),
+                          ),
+                          FilledButton(
+                            onPressed: _saving ? null : _save,
+                            child: Text(_saving ? 'Saving…' : 'Finish'),
+                          ),
+                          IconButton(
+                            tooltip: 'Lock controls',
+                            onPressed: _saving
+                                ? null
+                                : () => setState(() => _locked = true),
+                            icon: const Icon(Icons.lock_outline),
+                          ),
+                        ],
+                      ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _WorkoutCatArtwork extends StatelessWidget {
-  const _WorkoutCatArtwork(this.pose);
+class _WorkoutSetDialog extends StatefulWidget {
+  const _WorkoutSetDialog({this.previous});
+  final WorkoutSet? previous;
 
+  @override
+  State<_WorkoutSetDialog> createState() => _WorkoutSetDialogState();
+}
+
+class _WorkoutSetDialogState extends State<_WorkoutSetDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.previous?.name);
+  late final _reps =
+      TextEditingController(text: (widget.previous?.reps ?? 10).toString());
+  late final _kg =
+      TextEditingController(text: (widget.previous?.kg ?? 0).toString());
+  double? get _weight => double.tryParse(_kg.text.trim().replaceAll(',', '.'));
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _reps.dispose();
+    _kg.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Log a set'),
+        content: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                    controller: _name,
+                    decoration: const InputDecoration(labelText: 'Exercise'),
+                    validator: (value) =>
+                        value!.trim().isEmpty ? 'Enter an exercise' : null),
+                TextFormField(
+                    controller: _reps,
+                    decoration: const InputDecoration(labelText: 'Reps'),
+                    keyboardType: TextInputType.number,
+                    validator: (value) =>
+                        (int.tryParse(value!.trim()) ?? 0) <= 0
+                            ? 'Enter at least one rep'
+                            : null),
+                TextFormField(
+                    controller: _kg,
+                    decoration: const InputDecoration(labelText: 'Weight (kg)'),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    validator: (_) {
+                      final weight = _weight;
+                      return weight == null || !weight.isFinite || weight < 0
+                          ? 'Enter a valid weight'
+                          : null;
+                    }),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () {
+                if (!_form.currentState!.validate()) return;
+                Navigator.pop<WorkoutSet>(context, (
+                  name: _name.text.trim(),
+                  reps: int.parse(_reps.text.trim()),
+                  kg: _weight!
+                ));
+              },
+              child: const Text('Save set')),
+        ],
+      );
+}
+
+class _WorkoutCat extends StatelessWidget {
+  const _WorkoutCat(this.pose, {required this.size});
   final String pose;
+  final double size;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Image.asset(
-          'assets/placeholders/workout_cat_$pose.png',
-          fit: BoxFit.contain,
-          excludeFromSemantics: true,
-        ),
-      );
-}
-
-class _LiveWorkoutStatus extends StatelessWidget {
-  const _LiveWorkoutStatus();
-
-  @override
-  Widget build(BuildContext context) => const Text(
-        'Connect Apple Health to import route, heart rate and calories.',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: Color(0xFF645F6A), fontSize: 11),
-      );
-}
-
-class _WorkoutActionButton extends StatelessWidget {
-  const _WorkoutActionButton({
-    required this.label,
-    required this.icon,
-    required this.tint,
-    required this.onTap,
-  });
-  final String label;
-  final IconData icon;
-  final Color tint;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => FilledButton.icon(
-        onPressed: onTap,
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          backgroundColor: tint.withValues(alpha: .16),
-          foregroundColor: AppColors.ink,
-          elevation: 0,
-        ),
-        icon: Icon(icon, size: 18),
-        label: Text(label,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
+  Widget build(BuildContext context) => Image.asset(
+        pose == _Sport.walking.name
+            ? 'assets/placeholders/cat_steps.png'
+            : 'assets/placeholders/workout_cat_$pose.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
       );
 }
 
 class WorkoutCompleteScreen extends StatelessWidget {
   const WorkoutCompleteScreen({super.key});
 
-  String _formatDuration(Duration duration) {
-    final hours = duration.inHours;
-    final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return hours == 0 ? '$minutes:$seconds' : '$hours:$minutes:$seconds';
+  Future<void> _openSportCalendar(BuildContext context) async {
+    final calendars = context.read<CalendarSettingsProvider>();
+    try {
+      if (!calendars.isEnabled(CalendarKind.sport)) {
+        await calendars.setEnabled(CalendarKind.sport, true);
+      }
+      await calendars.select(CalendarKind.sport);
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not switch calendar mode.')),
+      );
+      return;
+    }
+    if (context.mounted) {
+      Navigator.pushNamedAndRemoveUntil(
+          context, AppRoutes.calendar, (_) => false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final result = ModalRoute.of(context)?.settings.arguments as WorkoutResult?;
-    final duration = result?.duration ?? Duration.zero;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final workout = args is WorkoutCalendarEvent ? args : null;
+    final calendar = context.watch<CalendarDataProvider>();
+    final health = context.watch<HealthProvider>();
     return AppPage(
       backgroundColor: Colors.white,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 42, 22, 28),
-        child: Column(
+      child: Theme(
+        data: buildAppTheme(),
+        child: ListView(
+          padding: const EdgeInsets.all(22),
           children: [
-            const Flexible(
-              flex: 3,
-              child: _WorkoutCatArtwork('complete'),
-            ),
+            const _WorkoutCat('complete', size: 150),
             const Text('Workout complete',
-                style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 27,
-                    fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            const Text('Your workout was saved to the Sport calendar.',
-                style: TextStyle(color: Color(0xFF57545D), fontSize: 12)),
-            const SizedBox(height: 36),
-            Row(
-              children: [
-                const Expanded(child: _CompleteMetric(value: '—', label: 'km')),
-                Expanded(
-                    child: _CompleteMetric(
-                        value: _formatDuration(duration), label: 'time')),
-                const Expanded(
-                    child: _CompleteMetric(value: '—', label: 'kcal')),
-              ],
+                textAlign: TextAlign.center, style: _workoutHeading),
+            if (workout != null) ...[
+              const SizedBox(height: 8),
+              Text('${workout.type} · Saved to Sport calendar',
+                  textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              WorkoutTrackingDetails(workout: workout, health: health),
+              if (health.appleHealthConnected || health.healthySyncConnected)
+                TextButton.icon(
+                  onPressed: health.isSyncing || health.isRefreshingHealthySync
+                      ? null
+                      : () async {
+                          if (health.healthySyncConnected) {
+                            await health.refreshHealthySync(reportErrors: true);
+                          } else {
+                            await health.refreshAppleHealth();
+                          }
+                        },
+                  icon: const Icon(Icons.sync),
+                  label: const Text('Refresh health measurements'),
+                ),
+              if (workout.tracking?.hasGpsDistance == true &&
+                  !calendar.hasLongerTrackedWorkout(workout))
+                const ListTile(
+                  leading: Icon(Icons.emoji_events_outlined),
+                  title: Text('Longest recorded distance for this activity'),
+                ),
+              if (workout.type == 'Running' &&
+                  (workout.tracking?.splits.length ?? 0) >= 5 &&
+                  !calendar.hasFasterTrackedFiveK(workout))
+                const ListTile(
+                  leading: Icon(Icons.timer_outlined),
+                  title: Text('Fastest recorded first 5 km'),
+                ),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => _openSportCalendar(context),
+              child: const Text('View Sport calendar'),
             ),
-            const SizedBox(height: 28),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                  color: const Color(0xFFF6F5F7),
-                  borderRadius: BorderRadius.circular(22)),
-              child: const Column(
-                children: [
-                  _CompleteDetail(label: 'Duration', value: 'Recorded'),
-                  Divider(color: Color(0xFFEDEBF0), height: 22),
-                  _CompleteDetail(
-                      label: 'Route & heart rate', value: 'Apple Health'),
-                  Divider(color: Color(0xFFEDEBF0), height: 22),
-                  _CompleteDetail(label: 'Calories', value: 'Apple Health'),
-                ],
-              ),
-            ),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                    context, AppRoutes.calendar, (_) => false),
-                style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.yellow,
-                    foregroundColor: AppColors.ink,
-                    padding: const EdgeInsets.symmetric(vertical: 16)),
-                icon: const Icon(Icons.calendar_month_rounded),
-                label: const Text('View Sport calendar'),
-              ),
-            ),
-            const SizedBox(height: 10),
             TextButton(
               onPressed: () => Navigator.pushNamedAndRemoveUntil(
                   context, AppRoutes.home, (_) => false),
-              child: const Text('Done',
-                  style: TextStyle(color: Color(0xFF57545D))),
+              child: const Text('Done'),
             ),
           ],
         ),
       ),
     );
   }
-}
-
-class _CompleteMetric extends StatelessWidget {
-  const _CompleteMetric({required this.value, required this.label});
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        children: [
-          Text(value,
-              style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 25,
-                  fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text(label,
-              style: const TextStyle(color: Color(0xFF645F6A), fontSize: 11)),
-        ],
-      );
-}
-
-class _CompleteDetail extends StatelessWidget {
-  const _CompleteDetail({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Text(label, style: const TextStyle(color: Color(0xFF57545D))),
-          const Spacer(),
-          Text(value,
-              style: const TextStyle(
-                  color: AppColors.ink, fontWeight: FontWeight.w600)),
-        ],
-      );
 }

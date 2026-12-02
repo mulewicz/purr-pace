@@ -70,7 +70,14 @@ class StepsDetailScreen extends StatelessWidget {
                 progress: health.stepsProgress,
               ),
             ),
-            const SizedBox(height: 10),
+            Center(
+                child: Image.asset(
+              'assets/placeholders/cat_steps.png',
+              width: 136,
+              height: 76,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+            )),
             Center(
               child: Text(
                 '${(data.stepsGoal - data.steps).clamp(0, data.stepsGoal)} steps remaining',
@@ -101,27 +108,7 @@ class StepsDetailScreen extends StatelessWidget {
             const Text('Your movement throughout today',
                 style: TextStyle(color: AppColors.muted, fontSize: 12)),
             const SizedBox(height: 14),
-            AnimateOnVisible(
-              builder: (context, visible) => SoftCard(
-                padding: const EdgeInsets.fromLTRB(14, 18, 14, 12),
-                child: SizedBox(
-                  height: 158,
-                  child: _HourlyActivityHistogram(play: visible),
-                ),
-              ),
-            ),
-            const SizedBox(height: 30),
-            Text('Calories breakdown',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
-            const Text('Energy used today',
-                style: TextStyle(color: AppColors.muted, fontSize: 12)),
-            const SizedBox(height: 14),
-            AnimateOnVisible(
-              builder: (context, visible) =>
-                  _CaloriesBreakdownCard(play: visible),
-            ),
-            const SizedBox(height: 30),
+            _HourlyActivityHistogram(steps: health.hourlySteps),
           ],
         ),
       ),
@@ -337,25 +324,36 @@ class _StepsActivitySection extends StatelessWidget {
 }
 
 class _HourlyActivityHistogram extends StatelessWidget {
-  const _HourlyActivityHistogram({required this.play});
-  final bool play;
-  @override
-  Widget build(BuildContext context) => const Center(
-      child: Text('Hourly step data is not available yet.',
-          textAlign: TextAlign.center));
-}
+  const _HourlyActivityHistogram({required this.steps});
+  final List<int?> steps;
 
-class _CaloriesBreakdownCard extends StatelessWidget {
-  const _CaloriesBreakdownCard({required this.play});
-  final bool play;
   @override
-  Widget build(BuildContext context) => SoftCard(
-          child: Column(children: [
-        Text(
-            '${context.watch<HealthProvider>().data.calories} kcal active energy',
-            style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        const Text('Energy by activity is not available yet.',
-            textAlign: TextAlign.center),
-      ]));
+  Widget build(BuildContext context) {
+    final peak = steps.whereType<int>().fold(1, (a, b) => a > b ? a : b);
+    if (steps.every((value) => value == null)) {
+      return const SoftCard(child: Text('No hourly step samples available.'));
+    }
+    return SoftCard(
+      child: SizedBox(
+        height: 110,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var hour = 0; hour < steps.length; hour++)
+              Expanded(
+                child: Tooltip(
+                  message: '$hour:00 · ${steps[hour]?.toString() ?? 'No data'}',
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                    height: 2 + 105 * (steps[hour] ?? 0) / peak,
+                    color:
+                        steps[hour] == null ? AppColors.line : AppColors.green,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -9,13 +9,16 @@ import 'calendar_presentation.dart';
 import 'calendar_sheet.dart';
 
 Future<void> showCalendarPeriodLogForm(BuildContext context, DateTime date,
-        {PeriodLog? existing}) =>
-    showCalendarSheet(
-      context,
-      title: 'Cycle log',
-      subtitle: 'Log how you feel for ${calendarWeekdayDate(date)}.',
-      builder: (_) => _PeriodLogForm(date: date, existing: existing),
-    );
+    {PeriodLog? existing}) {
+  final entry =
+      existing ?? context.read<CalendarDataProvider>().periodLogFor(date);
+  return showCalendarSheet(
+    context,
+    title: 'Cycle log',
+    subtitle: calendarWeekdayDate(date),
+    builder: (_) => _PeriodLogForm(date: date, existing: entry),
+  );
+}
 
 class _PeriodLogForm extends StatefulWidget {
   const _PeriodLogForm({required this.date, this.existing});
@@ -28,7 +31,10 @@ class _PeriodLogForm extends StatefulWidget {
 class _PeriodLogFormState extends State<_PeriodLogForm> {
   final saveAction = FormStorageAction();
   static const symptoms = [
+    'Cramps',
     'Headache',
+    'Low energy',
+    'Mood changes',
     'Bloating',
     'Fatigue',
     'Tenderness',
@@ -38,10 +44,11 @@ class _PeriodLogFormState extends State<_PeriodLogForm> {
   static const flows = ['None', 'Light', 'Medium', 'Heavy'];
   late final selectedSymptoms = {...?widget.existing?.symptoms};
   late final notes = TextEditingController(text: widget.existing?.notes ?? '');
-  late String mood = widget.existing?.mood ?? 'Calm';
+  late String mood = widget.existing?.mood ?? '';
+  late bool startsPeriod = widget.existing?.startsPeriod ?? false;
   late String flow = widget.existing?.flow ?? 'None';
-  late double cramps = widget.existing?.cramps.toDouble() ?? 1;
-  late double energy = widget.existing?.energy.toDouble() ?? 3;
+  late double cramps = widget.existing?.cramps.toDouble() ?? 0;
+  late double energy = widget.existing?.energy.toDouble() ?? 0;
   @override
   void dispose() {
     notes.dispose();
@@ -58,7 +65,7 @@ class _PeriodLogFormState extends State<_PeriodLogForm> {
         Wrap(
             spacing: 7,
             runSpacing: 7,
-            children: symptoms
+            children: {...symptoms, ...selectedSymptoms}
                 .map((symptom) => FilterChip(
                     label: Text(symptom),
                     selected: selectedSymptoms.contains(symptom),
@@ -67,34 +74,47 @@ class _PeriodLogFormState extends State<_PeriodLogForm> {
                         : selectedSymptoms.remove(symptom))))
                 .toList()),
         const SizedBox(height: 17),
-        const CalendarFieldLabel('Mood'),
-        Wrap(
-            spacing: 7,
-            children: moods
-                .map((value) => ChoiceChip(
-                    label: Text(value),
-                    selected: mood == value,
-                    onSelected: (_) => setState(() => mood = value)))
-                .toList()),
-        const SizedBox(height: 17),
-        const CalendarFieldLabel('Flow'),
-        Wrap(
-            spacing: 7,
-            children: flows
-                .map((value) => ChoiceChip(
-                    label: Text(value),
-                    selected: flow == value,
-                    onSelected: (_) => setState(() => flow = value)))
-                .toList()),
-        const SizedBox(height: 15),
-        CalendarSliderField(
-            label: 'Cramps',
-            value: cramps,
-            onChanged: (value) => setState(() => cramps = value)),
-        CalendarSliderField(
-            label: 'Energy',
-            value: energy,
-            onChanged: (value) => setState(() => energy = value)),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('More details'),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const CalendarFieldLabel('Mood'),
+            Wrap(
+                spacing: 7,
+                children: moods
+                    .map((value) => ChoiceChip(
+                        label: Text(value),
+                        selected: mood == value,
+                        onSelected: (_) => setState(() => mood = value)))
+                    .toList()),
+            const SizedBox(height: 17),
+            const CalendarFieldLabel('Flow'),
+            Wrap(
+                spacing: 7,
+                children: flows
+                    .map((value) => ChoiceChip(
+                        label: Text(value),
+                        selected: flow == value,
+                        onSelected: (_) => setState(() => flow = value)))
+                    .toList()),
+            const SizedBox(height: 15),
+            CalendarSliderField(
+                label: 'Cramps',
+                value: cramps,
+                onChanged: (value) => setState(() => cramps = value)),
+            CalendarSliderField(
+                label: 'Energy',
+                value: energy,
+                onChanged: (value) => setState(() => energy = value)),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Period started on this day'),
+              value: startsPeriod,
+              onChanged: (value) => setState(() => startsPeriod = value),
+            ),
+          ],
+        ),
         TextField(
             controller: notes,
             maxLines: 2,
@@ -113,6 +133,7 @@ class _PeriodLogFormState extends State<_PeriodLogForm> {
                           cramps: cramps.round(),
                           flow: flow,
                           energy: energy.round(),
+                          startsPeriod: startsPeriod,
                           notes: notes.text.trim())));
               if (!saved) return;
               if (context.mounted) closeCalendarSheet(context);

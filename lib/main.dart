@@ -7,6 +7,12 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/app_settings_provider.dart';
 
+import 'providers/calendar_data_provider.dart';
+import 'providers/focus_provider.dart';
+import 'providers/health_provider.dart';
+import 'providers/notification_inbox.dart';
+import 'repositories/account_local_store.dart';
+
 import 'screens/detail_screens.dart';
 import 'screens/home_screens.dart';
 import 'screens/workout_screens.dart';
@@ -62,10 +68,13 @@ abstract final class AppRoutes {
 }
 
 class HealthTrackerApp extends StatelessWidget {
-  const HealthTrackerApp({super.key});
+  const HealthTrackerApp({super.key, this.onExitVisualisation});
+
+  final VoidCallback? onExitVisualisation;
 
   @override
   Widget build(BuildContext context) {
+    final exit = onExitVisualisation;
     final appSettings = context.watch<AppSettingsProvider>();
 
     return MaterialApp(
@@ -76,24 +85,55 @@ class HealthTrackerApp extends StatelessWidget {
       themeMode: appSettings.themeMode,
       builder: (context, child) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness:
-                isDark ? Brightness.light : Brightness.dark,
-            systemNavigationBarColor:
-                isDark ? const Color(0xFF111116) : Colors.white,
-            systemNavigationBarIconBrightness:
-                isDark ? Brightness.light : Brightness.dark,
+        return ChangeNotifierProvider(
+          create: (context) => NotificationInbox(
+            store: context.read<AccountLocalStore>(),
+            settings: context.read<AppSettingsProvider>(),
+            health: context.read<HealthProvider>(),
+            focus: context.read<FocusProvider>(),
+            calendar: context.read<CalendarDataProvider>(),
+            visualisation: exit != null,
           ),
-          child: child ?? const SizedBox.shrink(),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness:
+                  isDark ? Brightness.light : Brightness.dark,
+              systemNavigationBarColor:
+                  isDark ? const Color(0xFF111116) : Colors.white,
+              systemNavigationBarIconBrightness:
+                  isDark ? Brightness.light : Brightness.dark,
+            ),
+            child: exit == null
+                ? child ?? const SizedBox.shrink()
+                : Column(
+                    children: [
+                      Material(
+                        child: SafeArea(
+                          bottom: false,
+                          child: ListTile(
+                            dense: true,
+                            title: const Text('Visualisation · Sample data'),
+                            trailing: TextButton(
+                              onPressed: exit,
+                              child: const Text('Exit'),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(child: child ?? const SizedBox.shrink()),
+                    ],
+                  ),
+          ),
         );
       },
       initialRoute: AppRoutes.welcome,
       routes: {
-        AppRoutes.welcome: (_) => const AppGateway(),
+        AppRoutes.welcome: (_) =>
+            exit == null ? const AppGateway() : const HomeScreen(),
         AppRoutes.onboarding: (_) => const OnboardingWizardScreen(),
-        AppRoutes.home: (_) => const AppGateway(),
+        AppRoutes.home: (_) =>
+            exit == null ? const AppGateway() : const HomeScreen(),
         AppRoutes.profile: (_) => const ProfileScreen(),
         AppRoutes.steps: (_) => const StepsDetailScreen(),
         AppRoutes.calories: (_) => const CaloriesDetailScreen(),
@@ -103,7 +143,7 @@ class HealthTrackerApp extends StatelessWidget {
         AppRoutes.workoutStart: (_) => const WorkoutStartScreen(),
         AppRoutes.workoutActive: (_) => const WorkoutActiveScreen(),
         AppRoutes.workoutComplete: (_) => const WorkoutCompleteScreen(),
-        AppRoutes.settings: (_) => const SettingsScreen(),
+        AppRoutes.settings: (_) => SettingsScreen(visualisation: exit != null),
         AppRoutes.healthMetrics: (_) => const HealthCarouselScreen(),
         AppRoutes.calendar: (_) => const CalendarScreen(),
         AppRoutes.focusFlora: (_) => const FocusFloraJourneyScreen(),

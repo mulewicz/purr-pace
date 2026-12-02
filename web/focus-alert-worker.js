@@ -1,0 +1,19 @@
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const home = new URL('./', self.location.href);
+    const windows = await self.clients.matchAll({
+      type: 'window',
+      includeUncontrolled: true,
+    });
+    const existing = windows.find((client) => {
+      const url = new URL(client.url);
+      return url.origin === home.origin && url.pathname === home.pathname;
+    });
+    if (existing) {
+      await existing.focus();
+    } else {
+      await self.clients.openWindow(home.href);
+    }
+  })());
+});

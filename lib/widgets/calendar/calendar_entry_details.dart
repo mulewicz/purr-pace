@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/calendar_data_provider.dart';
+import '../../providers/health_provider.dart';
+import '../workout_tracking_details.dart';
 import '../../theme.dart';
 import '../common.dart';
 import '../storage_retry_notice.dart';
@@ -69,14 +71,22 @@ void showCalendarWorkoutSummary(
     subtitle: calendarWeekdayDate(workout.date),
     builder: (context) => Column(
       children: [
-        Row(children: [
-          _SummaryMetric(value: '${workout.durationMinutes}', label: 'minutes'),
-          _SummaryMetric(
-              value: workout.distanceKm.toStringAsFixed(1), label: 'km'),
-          _SummaryMetric(value: '${workout.calories}', label: 'kcal'),
-        ]),
-        const SizedBox(height: 16),
-        _DetailLine(Icons.speed_rounded, '${workout.intensity} intensity'),
+        if (workout.tracking != null)
+          WorkoutTrackingDetails(
+            workout: workout,
+            health: context.watch<HealthProvider>(),
+          )
+        else ...[
+          Row(children: [
+            _SummaryMetric(
+                value: '${workout.durationMinutes}', label: 'minutes'),
+            _SummaryMetric(
+                value: workout.distanceKm.toStringAsFixed(1), label: 'km'),
+            _SummaryMetric(value: '${workout.calories}', label: 'kcal'),
+          ]),
+          const SizedBox(height: 16),
+          _DetailLine(Icons.speed_rounded, '${workout.intensity} intensity'),
+        ],
         if (workout.notes.isNotEmpty)
           _DetailLine(Icons.notes_rounded, workout.notes),
         const SizedBox(height: 18),

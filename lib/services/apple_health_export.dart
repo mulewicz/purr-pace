@@ -50,6 +50,10 @@ List<HealthDataPoint> parseAppleHealthExport(Uint8List bytes, DateTime now) {
     final rawValue = attributes['value'] ?? '';
     final type = switch (attributes['type']) {
       'HKQuantityTypeIdentifierStepCount' => HealthDataType.STEPS,
+      'HKQuantityTypeIdentifierActiveEnergyBurned' =>
+        HealthDataType.ACTIVE_ENERGY_BURNED,
+      'HKQuantityTypeIdentifierAppleExerciseTime' =>
+        HealthDataType.EXERCISE_TIME,
       'HKQuantityTypeIdentifierHeartRate' => HealthDataType.HEART_RATE,
       'HKQuantityTypeIdentifierRestingHeartRate' =>
         HealthDataType.RESTING_HEART_RATE,
@@ -79,7 +83,24 @@ List<HealthDataPoint> parseAppleHealthExport(Uint8List bytes, DateTime now) {
     final isSteps = type == HealthDataType.STEPS;
     final isPulse = type == HealthDataType.HEART_RATE ||
         type == HealthDataType.RESTING_HEART_RATE;
-    final value = isSteps || isPulse ? double.tryParse(rawValue) : 0.0;
+    final isEnergy = type == HealthDataType.ACTIVE_ENERGY_BURNED;
+    final isExercise = type == HealthDataType.EXERCISE_TIME;
+    final scale = switch ((type, attributes['unit']?.toLowerCase())) {
+      (HealthDataType.ACTIVE_ENERGY_BURNED, 'kcal') => 1.0,
+      (HealthDataType.ACTIVE_ENERGY_BURNED, 'kj') => 1 / 4.184,
+      (HealthDataType.EXERCISE_TIME, 'min') => 1.0,
+      (HealthDataType.EXERCISE_TIME, 's') => 1 / 60,
+      (
+        HealthDataType.ACTIVE_ENERGY_BURNED || HealthDataType.EXERCISE_TIME,
+        _
+      ) =>
+        null,
+      _ => 1.0,
+    };
+    if (scale == null) continue;
+    final isNumeric = isSteps || isPulse || isEnergy || isExercise;
+    final numeric = isNumeric ? double.tryParse(rawValue) : 0.0;
+    final value = numeric == null ? null : numeric * scale;
     if (value == null ||
         !value.isFinite ||
         value < 0 ||
@@ -87,15 +108,18 @@ List<HealthDataPoint> parseAppleHealthExport(Uint8List bytes, DateTime now) {
       continue;
     }
     final source = attributes['sourceName'] ?? '';
-    if (!seen
-        .add((type, start, end, value, isSteps || isPulse ? null : source))) {
+    if (!seen.add((type, start, end, value, isNumeric ? null : source))) {
       continue;
     }
     points.add(HealthDataPoint(
       uuid: 'export-${points.length}',
       value: NumericHealthValue(numericValue: value),
       type: type,
-      unit: isPulse ? HealthDataUnit.BEATS_PER_MINUTE : HealthDataUnit.COUNT,
+      unit: switch (type) {
+        HealthDataType.ACTIVE_ENERGY_BURNED => HealthDataUnit.KILOCALORIE,
+        HealthDataType.EXERCISE_TIME => HealthDataUnit.MINUTE,
+        _ => isPulse ? HealthDataUnit.BEATS_PER_MINUTE : HealthDataUnit.COUNT,
+      },
       dateFrom: start,
       dateTo: end,
       sourcePlatform: HealthPlatformType.appleHealth,
@@ -124,6 +148,13 @@ int? importedStepCount(List<HealthDataPoint> steps, DateTime day) =>
 
 double? importedActivityTotal(List<HealthDataPoint> samples, DateTime day) {
   final end = DateTime(day.year, day.month, day.day + 1);
+  return importedActivityTotalForInterval(samples, day, end,
+      dailyAggregates: true);
+}
+
+double? importedActivityTotalForInterval(
+    List<HealthDataPoint> samples, DateTime day, DateTime end,
+    {bool dailyAggregates = false}) {
   final changes = <({DateTime time, double rate, bool starts})>[];
   var instant = 0.0;
   var hasData = false;
@@ -132,7 +163,7 @@ double? importedActivityTotal(List<HealthDataPoint> samples, DateTime day) {
       point.uuid.startsWith('healthkit:aggregate:') &&
       !point.dateFrom.isBefore(day) &&
       point.dateFrom.isBefore(end));
-  if (dailySummaries.isNotEmpty) {
+  if (dailyAggregates && dailySummaries.isNotEmpty) {
     return dailySummaries.fold<double>(0, (total, point) {
       final value = (point.value as NumericHealthValue).numericValue.toDouble();
       return value > total ? value : total;

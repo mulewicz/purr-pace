@@ -74,7 +74,16 @@ class CaloriesDetailScreen extends StatelessWidget {
                     color: AppColors.red, fontWeight: FontWeight.w600),
               ),
             ),
-            const SizedBox(height: 30),
+            Center(
+              child: Image.asset(
+                'assets/placeholders/cat_weight.png',
+                width: 140,
+                height: 110,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
+            ),
+            const SizedBox(height: 12),
             Text('Daily overview',
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),

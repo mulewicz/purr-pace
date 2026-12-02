@@ -56,11 +56,11 @@ void showSettingsDataSources(BuildContext context) {
               const SizedBox(height: 16),
               const LinearProgressIndicator(),
               const SizedBox(height: 8),
-              Text(
+              const Text(
                   kIsWeb
                       ? 'Importing Apple Health data…'
                       : 'Syncing your latest Apple Health data…',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                  style: TextStyle(color: AppColors.muted, fontSize: 11)),
             ],
             if (health.syncError != null) ...[
               const SizedBox(height: 16),

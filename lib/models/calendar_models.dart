@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'workout_tracking.dart';
+
 class WorkCalendarEvent {
   const WorkCalendarEvent({
     required this.id,
@@ -67,6 +69,7 @@ class WorkoutCalendarEvent {
     required this.calories,
     required this.intensity,
     required this.notes,
+    this.tracking,
   });
 
   final String id;
@@ -77,6 +80,7 @@ class WorkoutCalendarEvent {
   final int calories;
   final String intensity;
   final String notes;
+  final WorkoutTracking? tracking;
 
   IconData get icon {
     switch (type) {
@@ -102,6 +106,7 @@ class WorkoutCalendarEvent {
         'calories': calories,
         'intensity': intensity,
         'notes': notes,
+        if (tracking != null) 'tracking': tracking!.toJson(),
       };
 
   factory WorkoutCalendarEvent.fromJson(Map<String, dynamic> json) {
@@ -120,6 +125,10 @@ class WorkoutCalendarEvent {
       calories: json['calories'] as int,
       intensity: json['intensity'] as String,
       notes: json['notes'] as String,
+      tracking: switch (json['tracking']) {
+        final Map<String, dynamic> value => WorkoutTracking.fromJson(value),
+        _ => null,
+      },
     );
   }
 }
@@ -133,6 +142,7 @@ class PeriodLog {
     required this.flow,
     required this.energy,
     required this.notes,
+    this.startsPeriod = false,
   }) : symptoms = List.unmodifiable(symptoms);
 
   final DateTime date;
@@ -142,6 +152,9 @@ class PeriodLog {
   final String flow;
   final int energy;
   final String notes;
+  final bool startsPeriod;
+
+  bool get hasBleeding => startsPeriod || flow != 'None';
 
   Map<String, dynamic> toJson() => {
         'date': calendarDateKey(date),
@@ -151,6 +164,7 @@ class PeriodLog {
         'flow': flow,
         'energy': energy,
         'notes': notes,
+        if (startsPeriod) 'startsPeriod': true,
       };
 
   factory PeriodLog.fromJson(Map<String, dynamic> json) {
@@ -162,6 +176,7 @@ class PeriodLog {
       flow: json['flow'] as String,
       energy: json['energy'] as int,
       notes: json['notes'] as String,
+      startsPeriod: json['startsPeriod'] == true,
     );
   }
 }
