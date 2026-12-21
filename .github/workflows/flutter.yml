@@ -27,4 +27,4 @@ jobs:
       - run: node --check api/apple-health/sync.js
       - run: flutter build web --release --no-pub
       - run: dart pub global activate patrol_cli 4.10.0
-      - run: patrol test -d chrome --web-workers 1
+      - run: patrol test -d chrome --web-workers 1 --verbose
