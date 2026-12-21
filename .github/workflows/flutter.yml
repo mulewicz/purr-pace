@@ -27,4 +27,15 @@ jobs:
       - run: node --check api/apple-health/sync.js
       - run: flutter build web --release --no-pub
       - run: dart pub global activate patrol_cli 4.10.0
-      - run: patrol test -d chrome --web-workers 1 --verbose
+      - run: patrol test -d chrome --web-workers 1 --web-headless
+      - name: Show browser test errors
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import base64, io, json, pathlib, re, zipfile
+          for report in pathlib.Path("playwright-report").glob("index.html"):
+              data = re.search(r"base64,([A-Za-z0-9+/=]{200,})", report.read_text())
+              if data:
+                  with zipfile.ZipFile(io.BytesIO(base64.b64decode(data[1]))) as archive:
+                      print(json.loads(archive.read("report.json")).get("errors", []))
+          PY
