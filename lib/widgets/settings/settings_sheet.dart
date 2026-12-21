@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../theme.dart';
-import '../storage_retry_notice.dart';
+import '../../app/theme.dart';
+import '../shared/storage_retry_notice.dart';
 
 Future<void> showSettingsSheet(
   BuildContext context, {

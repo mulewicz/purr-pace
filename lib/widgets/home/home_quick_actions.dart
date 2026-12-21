@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../theme.dart';
+import '../../app/theme.dart';
 import '../common.dart';
 
 class HomeQuickActions extends StatelessWidget {

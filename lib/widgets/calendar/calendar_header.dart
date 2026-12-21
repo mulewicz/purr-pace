@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../theme.dart';
+import '../../app/theme.dart';
 
 class CalendarHeader extends StatelessWidget {
   const CalendarHeader({
@@ -46,7 +46,7 @@ class CalendarHeader extends StatelessWidget {
           ),
         ),
         Image.asset(
-          'assets/placeholders/cat_calendar.png',
+          'assets/cat_calendar.png',
           width: 52,
           height: 58,
           fit: BoxFit.contain,

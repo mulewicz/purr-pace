@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/health_provider.dart';
-import '../../theme.dart';
-import '../storage_retry_notice.dart';
+import '../../providers/health/health_provider.dart';
+import '../../app/theme.dart';
+import '../shared/storage_retry_notice.dart';
 import 'steps_history_chart.dart';
 
 class StepHistoryPanel extends StatelessWidget {

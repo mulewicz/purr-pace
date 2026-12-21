@@ -20,6 +20,7 @@ const typeAliases = new Map([
   ['heartRate', 'heart_rate'],
   ['restingHeartRate', 'resting_heart_rate'],
   ['sleepAnalysis', 'sleep_analysis'],
+  ['active_energy', 'active_energy_burned'],
   ['activeEnergyBurned', 'active_energy_burned'],
   ['distanceWalkingRunning', 'distance_walking_running'],
   ['flightsClimbed', 'flights_climbed'],

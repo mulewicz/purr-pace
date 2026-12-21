@@ -1,11 +1,10 @@
 import '../../widgets/metrics/step_history_panel.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
-import '../../main.dart';
-import '../../providers/health_provider.dart';
-import '../../theme.dart';
+import '../../app/app_routes.dart';
+import '../../providers/health/health_provider.dart';
+import '../../app/theme.dart';
 import '../../widgets/common.dart';
 
 import '../../widgets/metrics/metric_progress_ring.dart';
@@ -48,7 +47,7 @@ class StepsDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const DetailTopBar(),
+            if (!embedded) const DetailTopBar(),
             const SizedBox(height: 20),
             const Center(
               child: Text(
@@ -72,7 +71,7 @@ class StepsDetailScreen extends StatelessWidget {
             ),
             Center(
                 child: Image.asset(
-              'assets/placeholders/cat_steps.png',
+              'assets/cat_steps.png',
               width: 136,
               height: 76,
               fit: BoxFit.contain,

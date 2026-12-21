@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/app_settings_provider.dart';
-import '../../theme.dart';
-import '../storage_retry_notice.dart';
+import '../../providers/settings/app_settings_provider.dart';
+import '../../app/theme.dart';
+import '../shared/storage_retry_notice.dart';
 import 'settings_sheet.dart';
 
 Future<void> showSettingsThemePicker(BuildContext context) async {

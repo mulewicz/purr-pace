@@ -46,7 +46,7 @@ class JsonSnapshotStore<T> {
 
   Future<void> save(T state) async {
     final json = _encode(state);
-    _decode(json); // Validate before enqueueing any write.
+    _decode(json);
     final encoded = jsonEncode(json);
     final unreadable = _unreadable;
     await _store.writeStrings({

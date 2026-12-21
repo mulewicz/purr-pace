@@ -1,0 +1,19 @@
+abstract final class AppRoutes {
+  static const welcome = '/';
+  static const onboarding = '/onboarding';
+  static const home = '/home';
+  static const profile = '/profile';
+  static const steps = '/steps';
+  static const calories = '/calories';
+  static const temperature = '/temperature';
+  static const water = '/water';
+  static const sleep = '/sleep';
+  static const workoutStart = '/workout-start';
+  static const workoutActive = '/workout-active';
+  static const workoutComplete = '/workout-complete';
+  static const settings = '/settings';
+  static const healthMetrics = '/health-metrics';
+  static const calendar = '/calendar';
+  static const focusFlora = '/focus-flora';
+  static const focusSession = '/focus-session';
+}

@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../providers/app_settings_provider.dart';
+import '../providers/settings/app_settings_provider.dart';
 import 'health_day_boundary.dart';
-import '../providers/auth_provider.dart';
-import '../providers/calendar_data_provider.dart';
-import '../providers/calendar_settings_provider.dart';
-import '../providers/feature_settings_provider.dart';
-import '../providers/focus_provider.dart';
-import '../providers/health_provider.dart';
-import '../providers/profile_provider.dart';
+import '../providers/account/auth_provider.dart';
+import '../providers/calendar/calendar_data_provider.dart';
+import '../providers/settings/calendar_settings_provider.dart';
+import '../providers/settings/feature_settings_provider.dart';
+import '../providers/focus/focus_provider.dart';
+import '../providers/health/health_provider.dart';
+import '../providers/account/profile_provider.dart';
 import '../repositories/account_local_store.dart';
 
 class AccountSessionActions {

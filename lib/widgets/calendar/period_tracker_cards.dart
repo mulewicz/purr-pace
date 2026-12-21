@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../models/period_history.dart';
-import '../../providers/calendar_data_provider.dart';
-import '../../theme.dart';
+import '../../models/calendar/period_history.dart';
+import '../../providers/calendar/calendar_data_provider.dart';
+import '../../app/theme.dart';
 import '../common.dart';
-import '../storage_retry_notice.dart';
+import '../shared/storage_retry_notice.dart';
 import 'period_log_form.dart';
 
 class PeriodTodayCard extends StatelessWidget {
@@ -45,8 +45,8 @@ class PeriodTodayCard extends StatelessWidget {
       final range =>
         'Estimated start · ${labels.formatShortDate(range.earliest)} – ${labels.formatShortDate(range.latest)}',
     };
-    return SoftCard(
-      color: const Color(0xFFF9E5EB),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -56,8 +56,8 @@ class PeriodTodayCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Today',
-                        style: TextStyle(color: Color(0xFF704369))),
+                    Text('Today',
+                        style: TextStyle(color: context.appMutedText)),
                     const SizedBox(height: 4),
                     Text(
                       start == null
@@ -66,16 +66,16 @@ class PeriodTodayCard extends StatelessWidget {
                       style: Theme.of(context)
                           .textTheme
                           .titleLarge
-                          ?.copyWith(color: AppColors.ink),
+                          ?.copyWith(color: context.appText),
                     ),
                     const SizedBox(height: 6),
                     Text(prediction,
-                        style: const TextStyle(color: AppColors.inkSoft)),
+                        style: TextStyle(color: context.appMutedText)),
                   ],
                 ),
               ),
               Image.asset(
-                'assets/placeholders/cat_period.png',
+                'assets/cat_period.png',
                 width: 90,
                 height: 96,
                 fit: BoxFit.contain,
@@ -98,7 +98,9 @@ class PeriodTodayCard extends StatelessWidget {
               ),
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF704369),
+                  foregroundColor: context.isDarkMode
+                      ? context.appText
+                      : const Color(0xFF704369),
                 ),
                 onPressed: () => showCalendarPeriodLogForm(context, today),
                 child: Text(data.periodLogFor(today) == null
@@ -174,13 +176,15 @@ class PeriodPatternsCard extends StatelessWidget {
           else ...[
             const Text('Symptoms logged in the 5 days before a period'),
             for (final pattern in patterns)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: Text(pattern.symptom),
-                trailing: Text(
-                    '${pattern.cycles}/${pattern.loggedCycles} logged cycles'),
-              ),
+              Material(
+                  type: MaterialType.transparency,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text(pattern.symptom),
+                    trailing: Text(
+                        '${pattern.cycles}/${pattern.loggedCycles} logged cycles'),
+                  )),
           ],
         ],
       ),

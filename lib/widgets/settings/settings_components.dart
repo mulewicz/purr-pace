@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../providers/profile_provider.dart';
-import '../../theme.dart';
+import '../../providers/account/profile_provider.dart';
+import '../../app/theme.dart';
 
 class SettingsProfileCard extends StatelessWidget {
   const SettingsProfileCard({

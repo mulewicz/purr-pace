@@ -1,5 +1,5 @@
 name: health_tracker_ui
-description: Flutter recreation of the supplied health and fitness mobile UI references.
+description: Purr & Pace tracks activity, workouts, hydration and focus sessions.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -21,14 +21,23 @@ dependencies:
   archive: ^3.6.1
   web: ^1.1.1
   xml: ^7.0.1
+  material_ui: ^1.11.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
   shared_preferences_platform_interface: ^2.4.2
+  patrol: ^4.12.0
 
 flutter:
   uses-material-design: true
   assets:
-    - assets/placeholders/
+    - assets/
+
+patrol:
+  app_name: Purr & Pace
+  android:
+    package_name: com.aleksandramulewicz.purrpace
+  ios:
+    bundle_id: com.aleksandramulewicz.healthtracker

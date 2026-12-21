@@ -1,14 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
-import '../../main.dart';
-import '../../providers/health_provider.dart';
-import '../../theme.dart';
+import '../../app/app_routes.dart';
+import '../../providers/health/health_provider.dart';
+import '../../app/theme.dart';
 import '../../widgets/common.dart';
-import '../../widgets/hydration_cat.dart';
-import '../../widgets/water_amount_dialog.dart';
-import '../../widgets/health_storage_status.dart';
-import '../../widgets/health_targets_sheet.dart';
+import '../../widgets/metrics/hydration_cat.dart';
+import '../../widgets/metrics/water_amount_dialog.dart';
+import '../../widgets/health/health_storage_status.dart';
+import '../../widgets/health/health_targets_sheet.dart';
 
 class WaterDetailScreen extends StatelessWidget {
   const WaterDetailScreen({
@@ -47,7 +46,7 @@ class WaterDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const DetailTopBar(),
+            if (!embedded) const DetailTopBar(),
             const HealthStorageStatus(),
             const SizedBox(height: 24),
             const Center(

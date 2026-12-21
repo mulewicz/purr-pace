@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
-import '../providers/health_provider.dart';
+import '../providers/health/health_provider.dart';
 
 /// Owns the midnight timer and lifecycle observation, outside the data provider.
 class HealthDayBoundary extends StatefulWidget {

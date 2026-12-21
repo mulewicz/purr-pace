@@ -1,4 +1,4 @@
-import '../models/focus_snapshot.dart';
+import '../models/focus/focus_snapshot.dart';
 import 'account_local_store.dart';
 import 'json_snapshot_store.dart';
 

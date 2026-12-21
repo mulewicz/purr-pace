@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../providers/calendar_settings_provider.dart';
+import '../../providers/settings/calendar_settings_provider.dart';
 import 'period_log_form.dart';
 import 'work_event_form.dart';
 import 'workout_form.dart';

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../models/local_health_state.dart';
+import '../models/health/local_health_state.dart';
 import 'account_local_store.dart';
 
 class LocalHealthRead {

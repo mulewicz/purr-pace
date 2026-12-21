@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/calendar_data_provider.dart';
-import '../../providers/health_provider.dart';
-import '../workout_tracking_details.dart';
-import '../../theme.dart';
+import '../../providers/calendar/calendar_data_provider.dart';
+import '../../providers/health/health_provider.dart';
+import '../workout/workout_tracking_details.dart';
+import '../../app/theme.dart';
 import '../common.dart';
-import '../storage_retry_notice.dart';
+import '../shared/storage_retry_notice.dart';
 import 'calendar_presentation.dart';
 import 'calendar_sheet.dart';
 import 'work_event_form.dart';

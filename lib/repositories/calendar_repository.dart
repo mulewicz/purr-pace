@@ -1,4 +1,4 @@
-import '../models/calendar_snapshot.dart';
+import '../models/calendar/calendar_snapshot.dart';
 import 'account_local_store.dart';
 import 'json_snapshot_store.dart';
 

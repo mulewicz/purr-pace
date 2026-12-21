@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import '../../theme.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../app/theme.dart';
 
 class MetricStatDivider extends StatelessWidget {
   const MetricStatDivider({super.key});

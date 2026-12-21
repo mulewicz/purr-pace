@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../providers/calendar_settings_provider.dart';
-import '../../theme.dart';
+import '../../providers/settings/calendar_settings_provider.dart';
+import '../../app/theme.dart';
 
-export '../../models/calendar_models.dart'
+export '../../models/calendar/calendar_models.dart'
     show calendarDateOnly, sameCalendarDay;
 
 Color calendarModeBackground(CalendarKind kind) {

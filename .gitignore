@@ -12,3 +12,12 @@ ios/Pods/
 .vscode/
 .vercel
 .env*
+
+coverage/
+*.iml
+node_modules/
+playwright-report/
+test-results/
+/test_bundle.dart
+/patrol_test/test_bundle.dart
+*firebase-adminsdk*.json

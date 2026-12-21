@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/health_provider.dart';
-import '../../theme.dart';
-import '../../services/apple_health_file_picker.dart';
+import '../../providers/health/health_provider.dart';
+import '../../app/theme.dart';
+import '../../services/health/apple_health_file_picker.dart';
 import 'settings_sheet.dart';
 
 void showSettingsDataSources(BuildContext context) {

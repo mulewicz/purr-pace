@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
-import '../../main.dart';
-import '../../providers/health_provider.dart';
-import '../../theme.dart';
+import '../../app/app_routes.dart';
+import '../../providers/health/health_provider.dart';
+import '../../app/theme.dart';
 import '../../widgets/common.dart';
 
 class TemperatureDetailScreen extends StatelessWidget {
@@ -66,7 +65,7 @@ class TemperatureDetailScreen extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 Image.asset(
-                  'assets/placeholders/termometr.png',
+                  'assets/termometr.png',
                   width: 400,
                   height: 450,
                   fit: BoxFit.contain,

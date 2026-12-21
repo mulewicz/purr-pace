@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/calendar_data_provider.dart';
+import '../../providers/calendar/calendar_data_provider.dart';
 import '../common.dart';
-import '../storage_retry_notice.dart';
+import '../shared/storage_retry_notice.dart';
 import 'calendar_form_fields.dart';
 import 'calendar_presentation.dart';
 import 'calendar_sheet.dart';
@@ -74,47 +74,49 @@ class _PeriodLogFormState extends State<_PeriodLogForm> {
                         : selectedSymptoms.remove(symptom))))
                 .toList()),
         const SizedBox(height: 17),
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          title: const Text('More details'),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const CalendarFieldLabel('Mood'),
-            Wrap(
-                spacing: 7,
-                children: moods
-                    .map((value) => ChoiceChip(
-                        label: Text(value),
-                        selected: mood == value,
-                        onSelected: (_) => setState(() => mood = value)))
-                    .toList()),
-            const SizedBox(height: 17),
-            const CalendarFieldLabel('Flow'),
-            Wrap(
-                spacing: 7,
-                children: flows
-                    .map((value) => ChoiceChip(
-                        label: Text(value),
-                        selected: flow == value,
-                        onSelected: (_) => setState(() => flow = value)))
-                    .toList()),
-            const SizedBox(height: 15),
-            CalendarSliderField(
-                label: 'Cramps',
-                value: cramps,
-                onChanged: (value) => setState(() => cramps = value)),
-            CalendarSliderField(
-                label: 'Energy',
-                value: energy,
-                onChanged: (value) => setState(() => energy = value)),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Period started on this day'),
-              value: startsPeriod,
-              onChanged: (value) => setState(() => startsPeriod = value),
-            ),
-          ],
-        ),
+        Material(
+            type: MaterialType.transparency,
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('More details'),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const CalendarFieldLabel('Mood'),
+                Wrap(
+                    spacing: 7,
+                    children: moods
+                        .map((value) => ChoiceChip(
+                            label: Text(value),
+                            selected: mood == value,
+                            onSelected: (_) => setState(() => mood = value)))
+                        .toList()),
+                const SizedBox(height: 17),
+                const CalendarFieldLabel('Flow'),
+                Wrap(
+                    spacing: 7,
+                    children: flows
+                        .map((value) => ChoiceChip(
+                            label: Text(value),
+                            selected: flow == value,
+                            onSelected: (_) => setState(() => flow = value)))
+                        .toList()),
+                const SizedBox(height: 15),
+                CalendarSliderField(
+                    label: 'Cramps',
+                    value: cramps,
+                    onChanged: (value) => setState(() => cramps = value)),
+                CalendarSliderField(
+                    label: 'Energy',
+                    value: energy,
+                    onChanged: (value) => setState(() => energy = value)),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Period started on this day'),
+                  value: startsPeriod,
+                  onChanged: (value) => setState(() => startsPeriod = value),
+                ),
+              ],
+            )),
         TextField(
             controller: notes,
             maxLines: 2,

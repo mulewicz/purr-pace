@@ -1,15 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
-import '../../main.dart';
-import '../../providers/auth_provider.dart';
-import '../../providers/calendar_data_provider.dart';
-import '../../providers/calendar_settings_provider.dart';
-import '../../providers/feature_settings_provider.dart';
-import '../../providers/focus_provider.dart';
+import '../../app/app_routes.dart';
+import '../../providers/account/auth_provider.dart';
+import '../../providers/calendar/calendar_data_provider.dart';
+import '../../providers/settings/calendar_settings_provider.dart';
+import '../../providers/settings/feature_settings_provider.dart';
+import '../../providers/focus/focus_provider.dart';
 import '../../repositories/account_local_store.dart';
 import '../../session/account_data_scope.dart';
-import '../../theme.dart';
+import '../../app/theme.dart';
 
 Future<void> signOutFromSettings(BuildContext context) async {
   try {

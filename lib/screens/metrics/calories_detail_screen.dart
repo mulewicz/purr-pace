@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
-import '../../main.dart';
-import '../../models/metric_history.dart';
-import '../../providers/health_provider.dart';
-import '../../theme.dart';
+import '../../app/app_routes.dart';
+import '../../models/health/metric_history.dart';
+import '../../providers/health/health_provider.dart';
+import '../../app/theme.dart';
 import '../../widgets/common.dart';
 
 import '../../widgets/metrics/metric_progress_ring.dart';
@@ -49,7 +48,7 @@ class CaloriesDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const DetailTopBar(),
+            if (!embedded) const DetailTopBar(),
             const SizedBox(height: 20),
             const Center(
               child: Text('Active calories today',
@@ -76,7 +75,7 @@ class CaloriesDetailScreen extends StatelessWidget {
             ),
             Center(
               child: Image.asset(
-                'assets/placeholders/cat_weight.png',
+                'assets/cat_weight.png',
                 width: 140,
                 height: 110,
                 fit: BoxFit.contain,

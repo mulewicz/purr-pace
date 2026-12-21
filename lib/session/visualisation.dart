@@ -1,28 +1,27 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
-import '../main.dart';
-import '../models/calendar_snapshot.dart';
-import '../models/focus_flora_models.dart';
-import '../models/focus_snapshot.dart';
-import '../models/user_profile.dart';
-import '../models/settings_models.dart' show CalendarSettingsSnapshot;
-import '../providers/app_settings_provider.dart';
-import '../providers/calendar_data_provider.dart';
-import '../providers/calendar_settings_provider.dart';
-import '../providers/feature_settings_provider.dart';
-import '../providers/focus_provider.dart';
-import '../providers/health_provider.dart';
-import '../providers/profile_provider.dart';
+import '../app/health_tracker_app.dart';
+import '../models/calendar/calendar_snapshot.dart';
+import '../models/focus/focus_flora_models.dart';
+import '../models/focus/focus_snapshot.dart';
+import '../models/account/user_profile.dart';
+import '../models/settings/settings_models.dart' show CalendarSettingsSnapshot;
+import '../providers/settings/app_settings_provider.dart';
+import '../providers/calendar/calendar_data_provider.dart';
+import '../providers/settings/calendar_settings_provider.dart';
+import '../providers/settings/feature_settings_provider.dart';
+import '../providers/focus/focus_provider.dart';
+import '../providers/health/health_provider.dart';
+import '../providers/account/profile_provider.dart';
 import '../repositories/account_local_store.dart';
 import '../repositories/calendar_repository.dart';
 import '../repositories/focus_repository.dart';
 import '../repositories/profile_repository.dart';
 import '../repositories/settings_repository.dart';
-import '../services/health_sync_service.dart';
-import '../services/weather_forecast_service.dart';
+import '../services/health/health_sync_service.dart';
+import '../services/weather/weather_forecast_service.dart';
 
 class Visualisation extends StatefulWidget {
   const Visualisation({super.key, required this.onExit});

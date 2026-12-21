@@ -1,4 +1,4 @@
-import '../models/settings_models.dart';
+import '../models/settings/settings_models.dart';
 import 'account_local_store.dart';
 import 'json_snapshot_store.dart';
 

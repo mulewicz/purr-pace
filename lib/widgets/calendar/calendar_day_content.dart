@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/calendar_data_provider.dart';
-import '../../providers/calendar_settings_provider.dart';
-import '../../theme.dart';
+import '../../providers/calendar/calendar_data_provider.dart';
+import '../../providers/settings/calendar_settings_provider.dart';
+import '../../app/theme.dart';
 import 'calendar_empty_day.dart';
 import 'calendar_entry_details.dart';
 import 'calendar_period_day.dart';

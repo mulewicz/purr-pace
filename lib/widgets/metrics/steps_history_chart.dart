@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../theme.dart';
-import '../../models/metric_history.dart';
+import '../../app/theme.dart';
+import '../../models/health/metric_history.dart';
 
 /// Missing days are represented by null, separately from a recorded zero.
 class StepsHistoryChart extends StatelessWidget {

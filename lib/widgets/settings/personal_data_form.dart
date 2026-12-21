@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/profile_provider.dart';
+import '../../providers/account/profile_provider.dart';
 import '../common.dart';
-import '../storage_retry_notice.dart';
+import '../shared/storage_retry_notice.dart';
 import 'settings_sheet.dart';
 
 Future<void> showSettingsPersonalData(BuildContext context) async {

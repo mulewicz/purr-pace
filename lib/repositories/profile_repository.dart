@@ -1,4 +1,4 @@
-import '../models/user_profile.dart';
+import '../models/account/user_profile.dart';
 import 'account_local_store.dart';
 import 'json_snapshot_store.dart';
 
