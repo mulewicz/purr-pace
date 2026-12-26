@@ -69,4 +69,30 @@ void main() {
     expect(summary.streakDays, 1);
     expect(summary.exerciseMinutes, 0);
   });
+
+  test('HealthySync keeps pre-midnight stages with the morning of waking', () {
+    final day = DateTime(2026, 12, 25);
+    Map<String, Object> stage(int value, int start, int end) => {
+          'id': 'healthkit:$start',
+          'type': 'sleep_analysis',
+          'value': value,
+          'start': day.add(Duration(hours: start)).millisecondsSinceEpoch,
+          'end': day.add(Duration(hours: end)).millisecondsSinceEpoch,
+          'source': 'Watch',
+        };
+    final nights = sleepByWakeDay(healthSyncPoints([
+      stage(5, 1, 7),
+      stage(3, -2, -1),
+      stage(4, -1, 1),
+      stage(1, -25, -17),
+    ]));
+    expect(nights[day]!.map((p) => p.type), [
+      HealthDataType.SLEEP_LIGHT,
+      HealthDataType.SLEEP_DEEP,
+      HealthDataType.SLEEP_REM,
+    ]);
+    expect(nights[day]!.last.dateTo.difference(nights[day]!.first.dateFrom),
+        const Duration(hours: 9));
+    expect(nights[DateTime(2026, 12, 24)], hasLength(1));
+  });
 }

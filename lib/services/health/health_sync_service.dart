@@ -82,3 +82,34 @@ List<HealthDataPoint> healthSyncPoints(List<dynamic> records) {
   }
   return points;
 }
+
+// Keep adjacent stages from one device on the local day of waking.
+Map<DateTime, List<HealthDataPoint>> sleepByWakeDay(
+    Iterable<HealthDataPoint> sleep) {
+  final sources = <String, List<HealthDataPoint>>{};
+  for (final point in sleep) {
+    sources.putIfAbsent(point.sourceId, () => []).add(point);
+  }
+  final nights = <DateTime, List<HealthDataPoint>>{};
+  for (final stages in sources.values) {
+    stages.sort((a, b) => a.dateFrom.compareTo(b.dateFrom));
+    final session = <HealthDataPoint>[];
+    DateTime? end;
+    void flush(DateTime wake) {
+      final day = DateTime(wake.year, wake.month, wake.day);
+      nights.putIfAbsent(day, () => []).addAll(session);
+      session.clear();
+    }
+
+    for (final stage in stages) {
+      if (end != null &&
+          stage.dateFrom.difference(end) > const Duration(minutes: 90)) {
+        flush(end);
+      }
+      session.add(stage);
+      if (end == null || stage.dateTo.isAfter(end)) end = stage.dateTo;
+    }
+    if (end != null) flush(end);
+  }
+  return nights;
+}

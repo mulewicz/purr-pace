@@ -690,7 +690,8 @@ class HealthProvider extends LifecycleChangeNotifier {
     );
     _sleepSummary = _buildSleepSummary(sleep);
     _sleepStages = _buildSleepStages(sleep);
-    _weeklySleep = _buildWeeklySleep(weeklySleepPoints, dayStart);
+    _weeklySleep =
+        _buildWeeklySleep(sleepByWakeDay(weeklySleepPoints), dayStart);
     _appleHealthWorkouts = _buildWorkouts(workouts);
     _nativeWorkoutSamples = [...weeklyEnergy, ...weeklyHeartRate];
     _nativeStepSamples =
@@ -939,14 +940,13 @@ class HealthProvider extends LifecycleChangeNotifier {
       streakDays: activity.streakDays,
     );
 
-    final sleep = <HealthDataPoint>[];
+    final nights = sleepByWakeDay(
+        points.where((point) => _sleepTypes.contains(point.type)));
+    final sleep = <DateTime, List<HealthDataPoint>>{};
     for (final day in dates) {
       final sources = <String, List<HealthDataPoint>>{};
-      for (final point in points) {
-        if (_sleepTypes.contains(point.type) &&
-            sameHealthDay(point.dateTo, day)) {
-          sources.putIfAbsent(point.sourceId, () => []).add(point);
-        }
+      for (final point in nights[day] ?? const <HealthDataPoint>[]) {
+        sources.putIfAbsent(point.sourceId, () => []).add(point);
       }
       var longest = Duration.zero;
       List<HealthDataPoint> best = const [];
@@ -957,10 +957,9 @@ class HealthProvider extends LifecycleChangeNotifier {
           best = source;
         }
       }
-      sleep.addAll(best);
+      sleep[day] = best;
     }
-    final lastNight =
-        sleep.where((point) => sameHealthDay(point.dateTo, today)).toList();
+    final lastNight = sleep[today] ?? const <HealthDataPoint>[];
     _sleepSummary = _buildSleepSummary(lastNight);
     _sleepStages = _buildSleepStages(lastNight);
     _weeklySleep = _buildWeeklySleep(sleep, today);
@@ -1080,16 +1079,7 @@ class HealthProvider extends LifecycleChangeNotifier {
   }
 
   List<SleepNightSummary> _buildWeeklySleep(
-      List<HealthDataPoint> points, DateTime today) {
-    final grouped = <DateTime, List<HealthDataPoint>>{};
-    for (final point in points) {
-      final day = DateTime(
-        point.dateTo.year,
-        point.dateTo.month,
-        point.dateTo.day,
-      );
-      grouped.putIfAbsent(day, () => []).add(point);
-    }
+      Map<DateTime, List<HealthDataPoint>> grouped, DateTime today) {
     final result = <SleepNightSummary>[];
     for (var offset = 6; offset >= 0; offset--) {
       final day = DateTime(today.year, today.month, today.day - offset);
