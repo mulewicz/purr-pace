@@ -54,6 +54,8 @@ List<HealthDataPoint> parseAppleHealthExport(Uint8List bytes, DateTime now) {
         HealthDataType.ACTIVE_ENERGY_BURNED,
       'HKQuantityTypeIdentifierAppleExerciseTime' =>
         HealthDataType.EXERCISE_TIME,
+      'HKQuantityTypeIdentifierRespiratoryRate' =>
+        HealthDataType.RESPIRATORY_RATE,
       'HKQuantityTypeIdentifierHeartRate' => HealthDataType.HEART_RATE,
       'HKQuantityTypeIdentifierRestingHeartRate' =>
         HealthDataType.RESTING_HEART_RATE,
@@ -98,7 +100,11 @@ List<HealthDataPoint> parseAppleHealthExport(Uint8List bytes, DateTime now) {
       _ => 1.0,
     };
     if (scale == null) continue;
-    final isNumeric = isSteps || isPulse || isEnergy || isExercise;
+    final isNumeric = type == HealthDataType.RESPIRATORY_RATE ||
+        isSteps ||
+        isPulse ||
+        isEnergy ||
+        isExercise;
     final numeric = isNumeric ? double.tryParse(rawValue) : 0.0;
     final value = numeric == null ? null : numeric * scale;
     if (value == null ||
@@ -117,6 +123,8 @@ List<HealthDataPoint> parseAppleHealthExport(Uint8List bytes, DateTime now) {
       type: type,
       unit: switch (type) {
         HealthDataType.ACTIVE_ENERGY_BURNED => HealthDataUnit.KILOCALORIE,
+        HealthDataType.RESPIRATORY_RATE =>
+          HealthDataUnit.RESPIRATIONS_PER_MINUTE,
         HealthDataType.EXERCISE_TIME => HealthDataUnit.MINUTE,
         _ => isPulse ? HealthDataUnit.BEATS_PER_MINUTE : HealthDataUnit.COUNT,
       },

@@ -5,6 +5,7 @@ import '../../providers/health/health_provider.dart';
 import '../../app/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/sleep/sleep_timeline.dart';
+import '../../widgets/sleep/night_rate_card.dart';
 
 class SleepDetailScreen extends StatelessWidget {
   const SleepDetailScreen({super.key, this.embedded = false});
@@ -121,6 +122,14 @@ class SleepDetailScreen extends StatelessWidget {
               style: TextStyle(color: AppColors.muted, fontSize: 12)),
           const SizedBox(height: 14),
           _SleepingHeartRateCard(measurement: health.sleepingHeartRate),
+          for (final breathing in [false, true]) ...[
+            const SizedBox(height: 16),
+            NightRateCard(
+                breathing: breathing,
+                start: sleep.bedtime,
+                end: sleep.wakeTime,
+                samples: health.nightRates(breathing: breathing)),
+          ],
           const SizedBox(height: 30),
           Text('Weekly consistency',
               style: Theme.of(context).textTheme.titleMedium),

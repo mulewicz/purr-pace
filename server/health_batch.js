@@ -6,11 +6,12 @@ const activityUnits = new Map([
   ['apple_exercise_time', new Map([['min', 1], ['minute', 1], ['minutes', 1], ['s', 1 / 60], ['sec', 1 / 60], ['h', 60]])],
 ]);
 const types = new Set([
-  'step_count', 'heart_rate', 'resting_heart_rate', 'sleep_analysis',
+  'step_count', 'heart_rate', 'respiratory_rate', 'resting_heart_rate', 'sleep_analysis',
   ...activityUnits.keys(),
 ]);
 const typeAliases = new Map([
   ['stepCount', 'step_count'],
+  ['respiratoryRate', 'respiratory_rate'],
   ['heartRate', 'heart_rate'],
   ['restingHeartRate', 'resting_heart_rate'],
   ['sleepAnalysis', 'sleep_analysis'],

@@ -277,6 +277,14 @@ List<Map<String, dynamic>> _sampleMetrics(DateTime now) {
     add('heart_rate', 96 - index, end, end);
     final wake = DateTime(day.year, day.month, day.day, 7);
     var start = wake.subtract(const Duration(hours: 8));
+    for (var i = 0; i < 96; i++) {
+      final time = start.add(Duration(minutes: i * 5));
+      final wave = [0, 3, 5, 2, -2, -4, -1, 1][(i ~/ 4 + index) % 8];
+      add('heart_rate', 61 + wave + (i * 7 % 9) + (i == 42 ? 19 : 0), time,
+          time);
+      add('respiratory_rate',
+          16 + wave * .3 + (i * 3 % 7) * .4 + (i == 68 ? 5 : 0), time, time);
+    }
     for (final (value, minutes) in [
       (3, 60),
       (4, 95),

@@ -26,3 +26,11 @@ test('time in bed, unknown stages and short durations alone do not count as slee
     assert.equal(parse({ value: 3, metadata: { sleep_stage } }), undefined);
   }
 });
+
+test('respiratory readings retain fractional breaths per minute', () => {
+  for (const type of ['respiratoryRate', 'respiratory_rate']) {
+    const record = parse({ type, value: 14.5, unit: 'count/min' });
+    assert.equal(record.type, 'respiratory_rate');
+    assert.equal(record.value, 14.5);
+  }
+});

@@ -333,6 +333,7 @@ class HealthProvider extends LifecycleChangeNotifier {
     _weeklyHeartRate = List.filled(7, null);
     _sleepSummary = const SleepSummary();
     _sleepStages = const [];
+    _nightRates = const [];
     _weeklySleep = const [];
   }
 
@@ -478,6 +479,41 @@ class HealthProvider extends LifecycleChangeNotifier {
     );
   }
 
+  List<({DateTime time, double value, bool breathing})> _nightRates = const [];
+
+  List<({DateTime time, double value})> nightRates({required bool breathing}) =>
+      [
+        for (final rate in _nightRates)
+          if (rate.breathing == breathing) (time: rate.time, value: rate.value),
+      ];
+
+  void _collectNightRates(Iterable<HealthDataPoint> points) {
+    final start = _sleepSummary.bedtime;
+    final end = _sleepSummary.wakeTime;
+    _nightRates = [];
+    if (start == null || end == null) return;
+    for (final point in points) {
+      final breathing = point.type == HealthDataType.RESPIRATORY_RATE;
+      if (!breathing && point.type != HealthDataType.HEART_RATE) continue;
+      final time = point.dateFrom;
+      final value = _numericValue(point);
+      if (!value.isFinite ||
+          value <= 0 ||
+          time.isBefore(start) ||
+          !time.isBefore(end)) {
+        continue;
+      }
+      bool covers(SleepStageSegment s) =>
+          !time.isBefore(s.start) && time.isBefore(s.end);
+      if (!_sleepStages.any(covers) ||
+          _sleepStages
+              .any((s) => s.stage == SleepStageKind.awake && covers(s))) {
+        continue;
+      }
+      _nightRates.add((time: time, value: value, breathing: breathing));
+    }
+  }
+
   SleepSummary _sleepSummary = const SleepSummary();
   SleepSummary get sleepSummary => _sleepSummary;
 
@@ -527,6 +563,7 @@ class HealthProvider extends LifecycleChangeNotifier {
   static const _readTypes = <HealthDataType>[
     ..._dailyTypes,
     ..._sleepTypes,
+    HealthDataType.RESPIRATORY_RATE,
     HealthDataType.WORKOUT,
   ];
 
@@ -647,6 +684,14 @@ class HealthProvider extends LifecycleChangeNotifier {
         HealthDataType.HEART_RATE: HealthDataUnit.BEATS_PER_MINUTE,
       },
     );
+    final breathing = await _health.getHealthDataFromTypes(
+      types: const [HealthDataType.RESPIRATORY_RATE],
+      startTime: overnightStart,
+      endTime: now,
+    ).catchError((Object error) {
+      debugPrint('Respiratory rate unavailable: ${error.runtimeType}');
+      return <HealthDataPoint>[];
+    });
     final weeklySleepPoints = await _health.getHealthDataFromTypes(
       types: _sleepTypes,
       startTime: dayStart.subtract(const Duration(days: 7, hours: 12)),
@@ -690,6 +735,7 @@ class HealthProvider extends LifecycleChangeNotifier {
     );
     _sleepSummary = _buildSleepSummary(sleep);
     _sleepStages = _buildSleepStages(sleep);
+    _collectNightRates(weeklyHeartRate.followedBy(breathing));
     _weeklySleep =
         _buildWeeklySleep(sleepByWakeDay(weeklySleepPoints), dayStart);
     _appleHealthWorkouts = _buildWorkouts(workouts);
@@ -962,6 +1008,7 @@ class HealthProvider extends LifecycleChangeNotifier {
     final lastNight = sleep[today] ?? const <HealthDataPoint>[];
     _sleepSummary = _buildSleepSummary(lastNight);
     _sleepStages = _buildSleepStages(lastNight);
+    _collectNightRates(points);
     _weeklySleep = _buildWeeklySleep(sleep, today);
   }
 

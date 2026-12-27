@@ -45,6 +45,7 @@ List<HealthDataPoint> healthSyncPoints(List<dynamic> records) {
       'distance_walking_running' => HealthDataType.DISTANCE_WALKING_RUNNING,
       'flights_climbed' => HealthDataType.FLIGHTS_CLIMBED,
       'apple_exercise_time' => HealthDataType.EXERCISE_TIME,
+      'respiratory_rate' => HealthDataType.RESPIRATORY_RATE,
       'heart_rate' => HealthDataType.HEART_RATE,
       'resting_heart_rate' => HealthDataType.RESTING_HEART_RATE,
       'sleep_analysis' => switch (value) {
@@ -69,6 +70,8 @@ List<HealthDataPoint> healthSyncPoints(List<dynamic> records) {
           HealthDataUnit.BEATS_PER_MINUTE,
         HealthDataType.ACTIVE_ENERGY_BURNED => HealthDataUnit.KILOCALORIE,
         HealthDataType.DISTANCE_WALKING_RUNNING => HealthDataUnit.METER,
+        HealthDataType.RESPIRATORY_RATE =>
+          HealthDataUnit.RESPIRATIONS_PER_MINUTE,
         HealthDataType.EXERCISE_TIME => HealthDataUnit.MINUTE,
         _ => HealthDataUnit.COUNT,
       },
