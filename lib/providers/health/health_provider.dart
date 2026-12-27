@@ -334,6 +334,8 @@ class HealthProvider extends LifecycleChangeNotifier {
     _sleepSummary = const SleepSummary();
     _sleepStages = const [];
     _nightRates = const [];
+    _dailyBreathing = null;
+    _hasBreathingSamples = false;
     _weeklySleep = const [];
   }
 
@@ -487,22 +489,51 @@ class HealthProvider extends LifecycleChangeNotifier {
           if (rate.breathing == breathing) (time: rate.time, value: rate.value),
       ];
 
+  double? _dailyBreathing;
+  bool _hasBreathingSamples = false;
+
+  String get breathingHint {
+    if (_sleepSummary.bedtime == null || _sleepSummary.wakeTime == null) {
+      return 'Sync sleep stages to see your overnight breathing rate.';
+    }
+    final daily = _dailyBreathing;
+    if (daily != null) {
+      return 'Daily average on the day you woke up: ${daily.toStringAsFixed(1)} breaths/min. '
+          'A daily average cannot show changes during sleep. Use Sync Last 24 Hours in HealthSync for individual readings.';
+    }
+    if (_hasBreathingSamples) {
+      return 'Breathing readings received, but none during the recorded sleep stages for this night.';
+    }
+    return _healthSyncPoints.isNotEmpty
+        ? 'No individual breathing readings received from HealthSync. Enable Respiratory Rate, allow access in Apple Health and run Sync Last 24 Hours.'
+        : 'No breathing readings received. Check Respiratory Rate access or import an Apple Health export with breathing data.';
+  }
+
   void _collectNightRates(Iterable<HealthDataPoint> points) {
     final start = _sleepSummary.bedtime;
     final end = _sleepSummary.wakeTime;
     _nightRates = [];
+    _dailyBreathing = null;
+    _hasBreathingSamples = false;
     if (start == null || end == null) return;
     for (final point in points) {
       final breathing = point.type == HealthDataType.RESPIRATORY_RATE;
       if (!breathing && point.type != HealthDataType.HEART_RATE) continue;
-      final time = point.dateFrom;
       final value = _numericValue(point);
-      if (!value.isFinite ||
-          value <= 0 ||
-          time.isBefore(start) ||
-          !time.isBefore(end)) {
+      if (!value.isFinite || value <= 0) continue;
+      if (point.uuid.startsWith('healthkit:aggregate:')) {
+        if (breathing && sameHealthDay(point.dateFrom, end)) {
+          _dailyBreathing = value;
+        }
         continue;
       }
+      if (breathing) _hasBreathingSamples = true;
+      final duration = point.dateTo.difference(point.dateFrom);
+      if (duration.isNegative) continue;
+      // Use the centre of a breathing interval rather than its leading edge.
+      final time =
+          breathing ? point.dateFrom.add(duration ~/ 2) : point.dateFrom;
+      if (time.isBefore(start) || !time.isBefore(end)) continue;
       bool covers(SleepStageSegment s) =>
           !time.isBefore(s.start) && time.isBefore(s.end);
       if (!_sleepStages.any(covers) ||
@@ -1009,6 +1040,15 @@ class HealthProvider extends LifecycleChangeNotifier {
     _sleepSummary = _buildSleepSummary(lastNight);
     _sleepStages = _buildSleepStages(lastNight);
     _collectNightRates(points);
+    if (_healthSyncPoints.isNotEmpty &&
+        _importedAppleHealth.isNotEmpty &&
+        !_nightRates.any((rate) => rate.breathing)) {
+      final importedRates = _importedAppleHealth
+          .where((point) => point.type == HealthDataType.RESPIRATORY_RATE);
+      if (importedRates.isNotEmpty) {
+        _collectNightRates(points.followedBy(importedRates));
+      }
+    }
     _weeklySleep = _buildWeeklySleep(sleep, today);
   }
 

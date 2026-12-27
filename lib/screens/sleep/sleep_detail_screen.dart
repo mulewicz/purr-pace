@@ -126,6 +126,7 @@ class SleepDetailScreen extends StatelessWidget {
             const SizedBox(height: 16),
             NightRateCard(
                 breathing: breathing,
+                emptyHint: breathing ? health.breathingHint : null,
                 start: sleep.bedtime,
                 end: sleep.wakeTime,
                 samples: health.nightRates(breathing: breathing)),

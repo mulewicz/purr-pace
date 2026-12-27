@@ -14,7 +14,9 @@ class NightRateCard extends StatelessWidget {
       required this.start,
       required this.end,
       required this.samples,
-      required this.breathing});
+      required this.breathing,
+      this.emptyHint});
+  final String? emptyHint;
   final DateTime? start, end;
   final List<RateSample> samples;
   final bool breathing;
@@ -50,7 +52,8 @@ class NightRateCard extends StatelessWidget {
       const SizedBox(height: 10),
       if (range == null || from == null || to == null || !to.isAfter(from))
         Text(
-            'No overnight ${title.toLowerCase()} readings. Check your data source and sleep records.',
+            emptyHint ??
+                'No overnight ${title.toLowerCase()} readings. Check your data source and sleep records.',
             style: const TextStyle(fontSize: 13, color: AppColors.muted))
       else ...[
         Text(

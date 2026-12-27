@@ -40,6 +40,50 @@ void main() {
     expect(health.nightRates(breathing: false).single.value, 55);
     expect(health.nightRates(breathing: true).single.value, 14.5);
   });
+  test(
+      'daily averages do not become midnight readings, timed intervals use their centre',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    for (final aggregate in [true, false]) {
+      final health = HealthProvider(
+          now: () => DateTime(2026, 12, 26, 12),
+          samplePoints: healthSyncPoints([
+            {
+              'type': 'sleep_analysis',
+              'value': 3,
+              'source': 'Watch',
+              'id': 'sleep',
+              'start': start.millisecondsSinceEpoch,
+              'end': end.millisecondsSinceEpoch
+            },
+            {
+              'type': 'respiratory_rate',
+              'value': 16.5,
+              'source': 'Watch',
+              'id': aggregate
+                  ? 'healthkit:aggregate:respiratory_rate:2026-12-26'
+                  : 'healthkit:sample',
+              'start': (aggregate
+                      ? DateTime(2026, 12, 26)
+                      : start.subtract(const Duration(minutes: 1)))
+                  .millisecondsSinceEpoch,
+              'end': (aggregate
+                      ? DateTime(2026, 12, 27)
+                      : start.add(const Duration(minutes: 3)))
+                  .millisecondsSinceEpoch
+            },
+          ]));
+      addTearDown(health.dispose);
+      await health.ready;
+      final rates = health.nightRates(breathing: true);
+      if (aggregate) {
+        expect(rates, isEmpty);
+        expect(health.breathingHint, contains('16.5 breaths/min'));
+      } else {
+        expect(rates.single.time, start.add(const Duration(minutes: 1)));
+      }
+    }
+  });
   testWidgets('narrow cards handle empty, constant and variable rates',
       (tester) async {
     for (final theme in [ThemeData.light(), ThemeData.dark()]) {
